@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from '../../lib/router'
+import { Link } from 'react-router'
 
 const variants = {
   primary: 'bg-brand-700 text-white hover:bg-brand-900',

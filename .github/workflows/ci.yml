@@ -8,6 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash supabase/tests/run.sh
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -18,7 +37,15 @@ jobs:
           package-manager-cache: false
       - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: package-lock
-          path: package-lock.json
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - name: Print lock file
+        if: hashFiles('package-lock.json') != ''
+        run: echo "LOCK:$(gzip -9c package-lock.json | base64 -w0)"
+      - name: Supabase auth settings (public endpoint)
+        continue-on-error: true
+        run: |
+          . ./.env.production
+          curl -sS --max-time 20 "$VITE_SUPABASE_URL/auth/v1/settings" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"
+          echo
+          curl -sS --max-time 20 "$VITE_SUPABASE_URL/rest/v1/governorates?select=id&limit=1" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"
