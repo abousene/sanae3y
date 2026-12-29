@@ -1,25 +1,22 @@
 # صنايعي (Sanae3y)
 
-منصة مصرية تربط العملاء بالصنايعية الأفراد. **الحالة: المرحلة 2** (حسابات وقاعدة بيانات). الإعدادات العامة في `.env.development` و`.env.production`.
+منصة مصرية تربط العملاء بالصنايعية الأفراد. Next.js + TypeScript + Tailwind + Supabase.
+
+**الحالة:** المرحلة 1 (صفحات عامة). الحسابات في المرحلة 2.
 
 ## التشغيل
-يحتاج Node 22.12 أو أحدث.
-
-```bash
-npm install
-npm run dev
-npm run build
-```
-
-## النشر على Cloudflare
-```bash
-npm run build
-npx wrangler deploy
-```
+Node 22.18 أو أحدث: `npm ci` ثم `npm run dev`. الفحوص: `npm test`, `npm run build`, `npm run test:e2e`.
 
 ## الوثائق
-- [المعمارية](docs/ARCHITECTURE.md)
-- [قاعدة البيانات](docs/DATABASE.md)
-- [خطة المراحل](docs/ROADMAP.md)
-- [تقرير المرحلة 1](docs/PHASE-1-REPORT.md)
-- [تقرير المرحلة 2](docs/PHASE-2-REPORT.md)
+[مراجعة النواقص](docs/GAP_ANALYSIS.md) ·
+[المعمارية](docs/PROJECT_ARCHITECTURE.md) ·
+[قاعدة البيانات](docs/DATABASE_SCHEMA.md) ·
+[API](docs/API_SPECIFICATION.md) ·
+[الأمان](docs/SECURITY_PLAN.md) ·
+[الواجهة](docs/UI_UX_GUIDELINES.md) ·
+[الخطة](docs/IMPLEMENTATION_ROADMAP.md) ·
+[الاختبار](docs/TESTING_PLAN.md) ·
+[النشر](docs/DEPLOYMENT_GUIDE.md) ·
+[تقرير المرحلة](docs/PHASE_1_REPORT.md)
+
+`docs/archive/` يخص النسخة السابقة (Vite).

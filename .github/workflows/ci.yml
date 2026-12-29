@@ -35,14 +35,12 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: npm ci
+      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm test
       - run: npm run build
+      - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Supabase auth settings (public endpoint)
-        continue-on-error: true
-        run: |
-          . ./.env.production
-          curl -sS --max-time 20 "$VITE_SUPABASE_URL/auth/v1/settings" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"
-          echo
-          curl -sS --max-time 20 "$VITE_SUPABASE_URL/rest/v1/governorates?select=id&limit=1" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY"
+      - name: Print lock file
+        if: always() && hashFiles('package-lock.json') != ''
+        run: echo "LOCK:$(gzip -9c package-lock.json | base64 -w0)"

@@ -1,16 +1,16 @@
-// عامل خدمة بسيط: الشبكة أولًا للصفحات، والتخزين لملفات البناء الثابتة.
-// لا يخزّن أي طلبات لنطاقات أخرى (مثل Supabase).
-const CACHE = 'sanae3y-v1'
+// الشبكة أولًا للصفحات مع صفحة "بدون اتصال"، وتخزين ملفات البناء الثابتة.
+// لا يخزّن صفحات المستخدم ولا طلبات النطاقات الأخرى.
+const CACHE = 'sanae3y-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE)
-      const page = await fetch('/', { cache: 'reload' })
+      const page = await fetch('/offline', { cache: 'reload' })
       const html = await page.clone().text()
-      await cache.put('/', page)
-      // خزّن ملفات JS وCSS من أول زيارة حتى تعمل الصفحة دون اتصال
-      await cache.addAll([...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]))
+      await cache.put('/offline', page)
+      const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1])
+      await cache.addAll([...new Set(assets)])
       await self.skipWaiting()
     })(),
   )
@@ -32,8 +32,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return
 
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.match('/')))
-  } else if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(fetch(request).catch(() => caches.match('/offline')))
+  } else if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
       caches.match(request).then(
         (hit) =>
