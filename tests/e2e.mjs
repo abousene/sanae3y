@@ -51,6 +51,75 @@ async function signIn(page, phone, password) {
   await page.getByRole('button', { name: 'دخول' }).click()
 }
 
+const audit = async (page, name) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  ok(violations.length === 0, `a11y ${name}: ${violations.map((v) => `${v.id}(${v.nodes[0].target})`)}`)
+  ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} overflow`)
+}
+
+// الملف المهني والمعرض، برفع حقيقي إلى Storage المحلي
+async function professional(page) {
+  await page.goto(base + '/account/artisan', { waitUntil: 'networkidle' })
+  const publicUrl = base + (await page.getByRole('link', { name: 'معاينة الملف' }).getAttribute('href'))
+  const visitor = await newPage()
+  ok((await visitor.page.goto(publicUrl)).status() === 404, 'unpublished profile hidden')
+
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas')
+    c.width = 2000
+    c.height = 1500
+    const x = c.getContext('2d')
+    x.fillStyle = '#0f4c5c'
+    x.fillRect(0, 0, 2000, 1500)
+    return c.toDataURL('image/png').split(',')[1]
+  })
+  const file = { name: 'work.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }
+  await page.getByLabel('اختر صورة شخصية').setInputFiles(file)
+  await page.getByRole('button', { name: 'رفع الصورة الشخصية' }).click()
+  ok(await seen(page.getByAltText('صورتك الحالية')), 'avatar uploaded')
+
+  await page.getByLabel('نبذة عنك').fill('سباك خبرة في التأسيس')
+  await page.getByLabel('سنوات الخبرة').fill('7')
+  await page.getByLabel('تأسيس سباكة').check()
+  await page.getByLabel('الأحد').check()
+  await page.getByLabel(/^انشر ملفي/).check()
+  await page.getByRole('button', { name: 'حفظ الملف المهني' }).click()
+  ok(await seen(page.getByText('ملفك منشور')), 'published')
+
+  await page.getByLabel('اسم الخدمة').fill('كشف تسريب')
+  await page.getByLabel('نوع السعر').selectOption('from')
+  await page.getByLabel(/^السعر الاسترشادي/).fill('150')
+  await page.getByRole('button', { name: 'إضافة الخدمة' }).click()
+  ok(await seen(page.getByText('يبدأ من: 150 ج.م')), 'service added')
+
+  await page.getByLabel('اختر صورة من أعمالك').setInputFiles(file)
+  await page.getByLabel('وصف العمل (اختياري)').fill('حمام جديد')
+  await page.getByRole('button', { name: 'إضافة للمعرض' }).click()
+  ok(await seen(page.getByRole('img', { name: 'حمام جديد' })), 'portfolio uploaded')
+  await audit(page, 'artisan settings')
+
+  ok((await visitor.page.goto(publicUrl)).status() === 200, 'published profile visible')
+  for (const text of ['سباك خبرة في التأسيس', 'كشف تسريب', 'تأسيس سباكة']) ok(await seen(visitor.page.getByText(text).first()), `public shows ${text}`)
+  ok(!(await visitor.page.content()).includes('01012345678'), 'phone not public')
+  const image = await visitor.page.getByRole('img', { name: 'حمام جديد' }).getAttribute('src')
+  const stored = await fetch(image)
+  ok(stored.status === 200 && stored.headers.get('content-type') === 'image/jpeg', 'stored as jpeg')
+  await audit(visitor.page, 'public profile')
+  console.log(`SHOT:profile:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+
+  await visitor.page.goto(base + '/categories/plumber')
+  ok(await seen(visitor.page.getByRole('link', { name: /اسم الاختبار/ })), 'listed in profession')
+  const api = await (await fetch(`${base}/api/v1/artisans/${publicUrl.split('/').pop()}`)).json()
+  ok(api.data?.services.length === 1 && api.data?.portfolio.length === 1 && !JSON.stringify(api).includes('01012345678'), 'api artisan')
+
+  await page.getByRole('button', { name: 'حذف الصورة' }).click()
+  ok(await seen(page.getByText('معرض أعمالي (0 من 12)')), 'photo deleted')
+  ok((await fetch(image, { cache: 'no-store' })).status !== 200, 'file removed from storage')
+  await page.getByRole('button', { name: 'حذف الخدمة' }).click()
+  ok(await seen(page.getByText('خدماتي (0 من 20)')), 'service deleted')
+  await visitor.context.close()
+}
+
 // حسابات حقيقية على Supabase المحلي (يُحذف مع نهاية التشغيل)
 async function accounts() {
   const { context, page } = await newPage()
@@ -72,6 +141,9 @@ async function accounts() {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   ok(violations.length === 0, `a11y account: ${violations.map((v) => v.id)}`)
   ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'account overflow')
+
+  await professional(page)
+  await page.goto(base + '/account', { waitUntil: 'networkidle' })
 
   await page.getByLabel('الاسم', { exact: true }).fill('اسم معدل')
   await page.getByRole('button', { name: 'حفظ البيانات' }).click()

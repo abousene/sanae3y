@@ -1,0 +1,79 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
+import { Alert, Badge, PageHeader, Section } from '@/components/ui/display'
+import { mediaUrl } from '@/lib/media'
+import { priceText, weekDays } from '@/lib/profile'
+import { webClient } from '@/lib/supabase/server'
+import { getArtisan } from '@/services/artisan'
+
+type Props = { params: Promise<{ id: string }> }
+
+const load = cache(async (id: string) => getArtisan(await webClient(), id))
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const a = await load((await params).id)
+  if (!a) return {}
+  return { title: `${a.full_name} — ${a.profession?.name_ar ?? ''}`, robots: { index: a.is_published } }
+}
+
+export default async function ArtisanPage({ params }: Props) {
+  const a = await load((await params).id)
+  if (!a) notFound()
+  const place = [a.governorate, a.area_name].filter(Boolean).join('، ')
+
+  return (
+    <>
+      <PageHeader title={a.full_name} lead={[a.profession?.name_ar, place].filter(Boolean).join(' — ')} />
+      <Section>
+        {!a.is_published && <div className="mb-4"><Alert tone="warning">معاينة: الملف غير منشور بعد.</Alert></div>}
+        {a.avatar_path && <img src={mediaUrl(a.avatar_path)} alt={`صورة ${a.full_name}`} className="mb-4 size-28 rounded-full object-cover" />}
+        <p className="flex flex-wrap gap-2">
+          {a.available_now && <Badge tone="success">متاح الآن</Badge>}
+          {a.emergency && <Badge tone="warning">يستقبل الطوارئ</Badge>}
+          {!a.accepts_requests && <Badge tone="danger">لا يستقبل طلبات حاليًا</Badge>}
+          {a.experience_years !== null && <Badge>سنوات الخبرة: {a.experience_years}</Badge>}
+        </p>
+        {a.bio && <p className="mt-4 max-w-2xl whitespace-pre-line">{a.bio}</p>}
+      </Section>
+      {a.subcategories.length > 0 && (
+        <Section title="التخصصات">
+          <ul className="flex flex-wrap gap-2">{a.subcategories.map((s) => <li key={s.id}><Badge>{s.name_ar}</Badge></li>)}</ul>
+        </Section>
+      )}
+      {a.services.length > 0 && (
+        <Section title="الخدمات والأسعار">
+          <ul className="max-w-2xl space-y-3">
+            {a.services.map((s) => (
+              <li key={s.id} className="rounded-2xl border border-brand-100 bg-white p-4">
+                <p className="font-semibold">{s.name}</p>
+                <p>{priceText(s.price_type, s.price)}</p>
+                {s.description && <p className="text-muted">{s.description}</p>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-muted">الأسعار استرشادية، وليست بالضرورة السعر النهائي.</p>
+        </Section>
+      )}
+      {a.portfolio.length > 0 && (
+        <Section title="معرض الأعمال">
+          <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {a.portfolio.map((item) => (
+              <li key={item.id}>
+                <figure>
+                  <img src={mediaUrl(item.image_path)} alt={item.caption ?? 'صورة عمل'} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />
+                  {item.caption && <figcaption className="mt-1 text-sm">{item.caption}</figcaption>}
+                </figure>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      <Section title="مواعيد العمل">
+        <p>{a.work_days.length ? [...a.work_days].sort().map((d) => weekDays[d]).join('، ') : 'لم تُحدد الأيام'}</p>
+        {a.work_from && a.work_to && <p>من <bdi dir="ltr">{a.work_from.slice(0, 5)}</bdi> إلى <bdi dir="ltr">{a.work_to.slice(0, 5)}</bdi></p>}
+        <p className="mt-4 text-muted">طلب الخدمة والتواصل يتاحان في المراحل القادمة.</p>
+      </Section>
+    </>
+  )
+}
