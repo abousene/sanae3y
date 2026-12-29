@@ -35,13 +35,10 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - uses: supabase/setup-cli@v1
-        with:
-          version: latest
       - name: Start local Supabase
         run: |
-          supabase start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
-          supabase status -o env > status.env
+          npx -y supabase@2 start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
+          npx -y supabase@2 status -o env > status.env
           . ./status.env
           echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
