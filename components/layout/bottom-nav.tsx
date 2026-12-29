@@ -7,7 +7,7 @@ const items = [
   { href: '/', label: 'الرئيسية', icon: '🏠' },
   { href: '/search', label: 'البحث', icon: '🔍' },
   { href: '/categories', label: 'التصنيفات', icon: '🧰' },
-  { href: '/login', label: 'حسابي', icon: '👤' },
+  { href: '/account', label: 'حسابي', icon: '👤' },
 ]
 
 export function BottomNav() {

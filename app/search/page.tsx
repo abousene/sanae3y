@@ -15,7 +15,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
       </Section>
       <Section title="النتائج">
         <p className="mb-3 font-semibold">{profession?.name ?? 'كل المهن'} — {governorate?.name ?? 'كل المحافظات'}</p>
-        <EmptyState title="لا يوجد صنايعية مسجلون بعد">ستظهر النتائج الحقيقية بعد فتح التسجيل.</EmptyState>
+        <EmptyState title="لا يوجد صنايعية مسجلون بعد">ستظهر النتائج الحقيقية عند تفعيل البحث.</EmptyState>
       </Section>
     </>
   )

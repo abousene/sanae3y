@@ -22,8 +22,111 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg)
 }
 
-const pages = ['/', '/search', '/categories', '/categories/plumber', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/policies/cancellation', '/policies/data-retention', '/login', '/register', '/design-system', '/offline']
+const pages = ['/', '/search', '/categories', '/categories/plumber', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/policies/cancellation', '/policies/data-retention', '/login', '/register', '/forgot-password', '/design-system', '/offline']
 const browser = await chromium.launch()
+
+const seen = (locator) => locator.waitFor({ timeout: 10000 }).then(() => true, () => false)
+
+async function newPage() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => fails.push(`JS: ${e.message}`))
+  return { context, page }
+}
+
+async function fillRegister(page, { role, phone, password = 'password-123' }) {
+  await page.goto(base + '/register', { waitUntil: 'networkidle' })
+  await page.getByLabel(role).check()
+  await page.getByLabel('الاسم الكامل').fill('اسم الاختبار')
+  await page.getByLabel('رقم الموبايل').fill(phone)
+  await page.getByLabel(/^كلمة المرور/).fill(password)
+  await page.getByLabel('تأكيد كلمة المرور').fill(password)
+  await page.getByRole('checkbox').check()
+}
+
+async function signIn(page, phone, password) {
+  await page.goto(base + '/login', { waitUntil: 'networkidle' })
+  await page.getByLabel('رقم الموبايل أو البريد').fill(phone)
+  await page.getByLabel('كلمة المرور').fill(password)
+  await page.getByRole('button', { name: 'دخول' }).click()
+}
+
+// حسابات حقيقية على Supabase المحلي (يُحذف مع نهاية التشغيل)
+async function accounts() {
+  const { context, page } = await newPage()
+  await page.goto(base + '/account')
+  ok(page.url().endsWith('/login'), 'guard redirects')
+
+  await fillRegister(page, { role: 'صنايعي فرد', phone: '01012345678' })
+  await page.getByLabel('المهنة الأساسية').selectOption('plumber')
+  await page.getByLabel('المحافظة').selectOption('giza')
+  await page.getByLabel('المنطقة (اختياري)').fill('الهرم')
+  await page.getByLabel('البريد الإلكتروني').fill('artisan@example.com')
+  await page.getByRole('button', { name: 'إنشاء الحساب' }).click()
+  await page.waitForURL('**/account')
+  ok(await seen(page.getByText('نوع الحساب: صنايعي')), 'artisan registered')
+  ok(await seen(page.getByText('01012345678')), 'phone stored')
+  ok((await page.getByLabel('البريد الإلكتروني').inputValue()) === 'artisan@example.com', 'email stored')
+  const cookies = await context.cookies()
+  ok(cookies.some((c) => c.name.includes('auth-token') && c.httpOnly), 'httpOnly session cookie')
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
+  ok(violations.length === 0, `a11y account: ${violations.map((v) => v.id)}`)
+  ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, 'account overflow')
+
+  await page.getByLabel('الاسم', { exact: true }).fill('اسم معدل')
+  await page.getByRole('button', { name: 'حفظ البيانات' }).click()
+  ok(await seen(page.getByText('تم الحفظ')), 'profile saved')
+  await page.reload()
+  ok((await page.getByLabel('الاسم', { exact: true }).inputValue()) === 'اسم معدل', 'name persisted')
+
+  await page.getByLabel('كلمة المرور الحالية').fill('wrong-password')
+  await page.getByLabel('كلمة المرور الجديدة').fill('new-password-456')
+  await page.getByLabel('تأكيد الجديدة').fill('new-password-456')
+  await page.getByRole('button', { name: 'تغيير كلمة المرور' }).click()
+  ok(await seen(page.getByText('الحالية غير صحيحة')), 'wrong current password')
+  await page.getByLabel('كلمة المرور الحالية').fill('password-123')
+  await page.getByRole('button', { name: 'تغيير كلمة المرور' }).click()
+  ok(await seen(page.getByText('تم تغيير كلمة المرور')), 'password changed')
+
+  await page.getByRole('button', { name: 'اطلب حذف حسابي' }).click()
+  ok(await seen(page.getByText('سُجّل طلب حذف')), 'deletion request')
+
+  await page.getByRole('button', { name: 'الخروج من كل الأجهزة' }).click()
+  await page.waitForURL('**/login')
+  await signIn(page, '01012345678', 'password-123')
+  ok(await seen(page.getByText('الرقم أو كلمة المرور غير صحيحة')), 'old password refused')
+  await signIn(page, '+201012345678', 'new-password-456')
+  await page.waitForURL('**/account')
+  ok(true, 'login with new password')
+  await context.close()
+
+  const customer = await newPage()
+  await fillRegister(customer.page, { role: 'عميل أبحث عن صنايعي', phone: '01012345678' })
+  await customer.page.getByRole('button', { name: 'إنشاء الحساب' }).click()
+  ok(await seen(customer.page.getByText('يوجد حساب بهذا الرقم')), 'duplicate phone')
+  ok((await customer.page.getByLabel('الاسم الكامل').inputValue()) === 'اسم الاختبار', 'fields kept after error')
+  await customer.page.getByLabel('رقم الموبايل').fill('01112345678')
+  await customer.page.getByRole('button', { name: 'إنشاء الحساب' }).click()
+  await customer.page.waitForURL('**/account')
+  ok(await seen(customer.page.getByText('نوع الحساب: عميل')), 'customer registered')
+  ok((await customer.page.getByLabel('المهنة الأساسية').count()) === 0, 'customer has no profession')
+  await customer.context.close()
+
+  // API لتطبيقات الهاتف
+  const post = (path, body) => fetch(`${base}/api/v1/auth/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const res = await post('login', { identifier: '01112345678', password: 'password-123' })
+  const { data } = await res.json()
+  ok(res.status === 200 && data?.access_token, 'api login')
+  const me = await (await fetch(base + '/api/v1/me', { headers: { Authorization: `Bearer ${data?.access_token}` } })).json()
+  ok(me.data?.role === 'customer' && me.data?.phone === '01112345678', 'api me')
+  ok((await fetch(base + '/api/v1/me')).status === 401, 'api me without token')
+  ok((await fetch(base + '/api/v1/me', { headers: { Authorization: 'Bearer junk' } })).status === 401, 'api me bad token')
+  ok((await post('refresh', { refresh_token: data?.refresh_token })).status === 200, 'api refresh')
+  ok((await post('register', { phone: '123' })).status === 400, 'api validation')
+  const statuses = []
+  for (let i = 0; i < 12; i++) statuses.push((await post('login', { identifier: '01212345678', password: 'x' })).status)
+  ok(statuses[0] === 401 && statuses.at(-1) === 429, `rate limit ${statuses}`)
+}
 
 try {
   const links = new Set()
@@ -89,6 +192,8 @@ try {
   await page.goto(base + '/about')
   ok(await page.getByRole('heading', { name: 'أنت غير متصل' }).isVisible(), 'offline fallback')
   await context.close()
+
+  await accounts()
 
   // لقطات مصغرة تُطبع في السجل للمراجعة البصرية
   for (const [name, path, width] of [['home', '/', 390], ['search', '/search?profession=plumber', 390], ['desk', '/', 1280]]) {

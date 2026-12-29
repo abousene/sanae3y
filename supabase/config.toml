@@ -1,0 +1,26 @@
+# لتشغيل Supabase محليًا وفي CI. لا يغيّر إعدادات المشروع المستضاف.
+project_id = "sanae3y"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+minimum_password_length = 8
+
+[auth.sms]
+enable_signup = true
+# لا رسائل: الحساب يُفعَّل مباشرة
+enable_confirmations = false
+
+# Supabase يشترط مزودًا مفعّلًا؛ قيم شكلية لا تُستخدم لأن التأكيد معطل
+[auth.sms.twilio]
+enabled = true
+account_sid = "AC00000000000000000000000000000000"
+message_service_sid = "MG00000000000000000000000000000000"
+auth_token = "placeholder"
