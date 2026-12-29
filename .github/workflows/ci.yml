@@ -35,13 +35,10 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Print lock file
-        if: hashFiles('package-lock.json') != ''
-        run: echo "LOCK:$(gzip -9c package-lock.json | base64 -w0)"
       - name: Supabase auth settings (public endpoint)
         continue-on-error: true
         run: |

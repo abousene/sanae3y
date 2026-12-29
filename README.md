@@ -1,6 +1,6 @@
 # صنايعي (Sanae3y)
 
-منصة مصرية تربط العملاء بالصنايعية الأفراد. **الحالة: المرحلة 1** (صفحات عامة، بلا قاعدة بيانات بعد).
+منصة مصرية تربط العملاء بالصنايعية الأفراد. **الحالة: المرحلة 2** (حسابات وقاعدة بيانات). الإعدادات العامة في `.env.development` و`.env.production`.
 
 ## التشغيل
 يحتاج Node 22.12 أو أحدث.
@@ -10,8 +10,6 @@ npm install
 npm run dev
 npm run build
 ```
-
-بعد أول `npm install` احفظ `package-lock.json` في Git.
 
 ## النشر على Cloudflare
 ```bash
@@ -24,3 +22,4 @@ npx wrangler deploy
 - [قاعدة البيانات](docs/DATABASE.md)
 - [خطة المراحل](docs/ROADMAP.md)
 - [تقرير المرحلة 1](docs/PHASE-1-REPORT.md)
+- [تقرير المرحلة 2](docs/PHASE-2-REPORT.md)
