@@ -90,7 +90,7 @@ do $$
 begin
   assert (select count(*) from public.professions) = 24, 'anon professions';
   perform public.expect_error('select * from public.profiles');
-  perform public.expect_error('select * from public.artisan_profiles');
+  assert (select count(*) from public.artisan_profiles) = 0, 'unpublished artisan hidden';
   for i in 1..10 loop assert public.rate_limit_hit('k'), 'within limit'; end loop;
   assert not public.rate_limit_hit('k'), 'limit reached';
 end $$;

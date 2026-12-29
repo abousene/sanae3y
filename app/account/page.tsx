@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { deletionAction, logoutAction, passwordAction, profileAction } from '@/app/actions/auth'
 import { ActionForm } from '@/components/action-form'
-import { Button } from '@/components/ui/button'
+import { Button, ButtonLink } from '@/components/ui/button'
 import { Alert, PageHeader, Section } from '@/components/ui/display'
 import { Input, Select } from '@/components/ui/field'
 import { webClient } from '@/lib/supabase/server'
@@ -23,6 +23,12 @@ export default async function Account() {
   return (
     <>
       <PageHeader title="حسابي" />
+      {me.artisan && (
+        <Section title="ملفي المهني">
+          <p className="mb-3 text-muted">أضف نبذتك وخدماتك وصور أعمالك، ثم انشر الملف ليراه العملاء.</p>
+          <ButtonLink href="/account/artisan">تعديل الملف المهني</ButtonLink>
+        </Section>
+      )}
       <Section title="بياناتي">
         <p className="mb-2 font-semibold">نوع الحساب: {me.role === 'artisan' ? 'صنايعي' : 'عميل'}</p>
         <p className="mb-4">رقم الموبايل: <bdi dir="ltr">{me.phone ?? '—'}</bdi></p>
