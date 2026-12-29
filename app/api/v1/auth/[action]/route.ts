@@ -10,7 +10,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
   const client = apiClient()
 
-  let result
+  let result: Awaited<ReturnType<typeof login>>
   if (action === 'register') result = await register(client, body, ip)
   else if (action === 'login') result = await login(client, body, ip)
   else if (action === 'refresh') {
@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
     result = e || !data.session ? { error: 'الجلسة منتهية', status: 401 } : { session: data.session }
   } else return error(404, 'غير موجود')
 
-  if ('error' in result) return error(result.status ?? 400, result.error!)
-  const { access_token, refresh_token, expires_at } = result.session!
+  if ('error' in result) return error(result.status, result.error)
+  const { access_token, refresh_token, expires_at } = result.session
   return Response.json({ data: { access_token, refresh_token, expires_at } }, { headers: { 'Cache-Control': 'no-store' } })
 }

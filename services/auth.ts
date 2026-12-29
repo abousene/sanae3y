@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { createHash } from 'node:crypto'
 import { findGovernorate } from '../lib/governorates'
 import { findProfession } from '../lib/professions'
@@ -6,6 +6,8 @@ import { e164, isEmail, normalizePhone, passwordError, TERMS_VERSION } from '../
 
 export type Input = Record<string, unknown>
 type Result = { error?: string; status?: number }
+type Failure = { error: string; status: number }
+type AuthResult = Promise<Failure | { session: Session }>
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 const raw = (v: unknown) => (typeof v === 'string' ? v : '')
@@ -19,16 +21,16 @@ const messages: Record<string, string> = {
   over_request_rate_limit: 'محاولات كثيرة. حاول بعد قليل.',
   phone_provider_disabled: 'التسجيل بالهاتف غير مفعّل بعد.',
 }
-const fail = (code: string | undefined, status = 400): Result => ({ error: messages[code ?? ''] ?? 'تعذّر إتمام العملية. حاول مرة أخرى.', status })
+const fail = (code: string | undefined, status = 400): Failure => ({ error: messages[code ?? ''] ?? 'تعذّر إتمام العملية. حاول مرة أخرى.', status })
 
 async function limited(client: SupabaseClient, action: string, ip: string, id: string) {
   const key = createHash('sha256').update(`${action}|${ip}|${id}`).digest('hex')
   const { data, error } = await client.rpc('rate_limit_hit', { p_key: key })
   return Boolean(error) || data !== true
 }
-const tooMany: Result = { error: 'محاولات كثيرة. انتظر 15 دقيقة.', status: 429 }
+const tooMany: Failure = { error: 'محاولات كثيرة. انتظر 15 دقيقة.', status: 429 }
 
-export async function register(client: SupabaseClient, input: Input, ip: string) {
+export async function register(client: SupabaseClient, input: Input, ip: string): AuthResult {
   const role = str(input.role) === 'artisan' ? 'artisan' : 'customer'
   const name = str(input.full_name)
   const phone = normalizePhone(str(input.phone))
@@ -63,7 +65,7 @@ export async function register(client: SupabaseClient, input: Input, ip: string)
   return { session: data.session }
 }
 
-export async function login(client: SupabaseClient, input: Input, ip: string) {
+export async function login(client: SupabaseClient, input: Input, ip: string): AuthResult {
   const identifier = str(input.identifier)
   const password = raw(input.password)
   const phone = normalizePhone(identifier)
