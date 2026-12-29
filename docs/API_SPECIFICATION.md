@@ -12,7 +12,7 @@
 ## المخطط
 | المجموعة | المسارات | المرحلة |
 |---|---|---|
-| auth | register, verify-phone, login, refresh, logout, logout-all, password/reset | 2 |
+| auth | register, login, refresh, logout, logout-all, password/reset | 2 |
 | me | GET/PATCH me, DELETE (طلب حذف), devices | 2–3 |
 | artisans | GET artisans/:slug, PATCH me/artisan, services, portfolio | 3 |
 | search | GET search/artisans?profession&sub&governorate&district&lat&lng&radius&rating&experience&price&verified&available&emergency&sort&cursor | 4 |
