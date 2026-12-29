@@ -1,5 +1,5 @@
 import { ButtonLink, Card, Section } from '../components/ui'
-import { trades } from '../data/trades'
+import { TradeGrid } from '../components/TradeGrid'
 
 export function Home() {
   return (
@@ -15,9 +15,7 @@ export function Home() {
         </div>
       </div>
       <Section title="الخدمات المخطط لها">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {trades.map((t) => <Card key={t.slug} title={t.name} icon={t.icon}>{t.desc}</Card>)}
-        </div>
+        <TradeGrid />
       </Section>
       <Section title="ثلاث خطوات">
         <div className="grid gap-3 md:grid-cols-3">

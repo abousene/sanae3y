@@ -1,15 +1,25 @@
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { Route, Routes, useLocation } from 'react-router'
 import { Layout } from './components/layout/Layout'
-import { usePath } from './lib/router'
-import { notFound, routes } from './routes'
+import { routes } from './routes'
+
+function Page({ title, children }: { title: string; children: ReactNode }) {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = `${title} | صنايعي`
+    window.scrollTo(0, 0)
+  }, [title, pathname])
+  return children
+}
 
 export function App() {
-  const path = usePath()
-  const route = Object.hasOwn(routes, path) ? routes[path] : notFound
-
-  useEffect(() => {
-    document.title = `${route.title} | صنايعي`
-  }, [route])
-
-  return <Layout>{route.element}</Layout>
+  return (
+    <Layout>
+      <Routes>
+        {routes.map((r) => (
+          <Route key={r.path} path={r.path} element={<Page key={r.path} title={r.title}>{r.element}</Page>} />
+        ))}
+      </Routes>
+    </Layout>
+  )
 }

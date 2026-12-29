@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, usePath } from '../../lib/router'
+import { Link, NavLink, useLocation } from 'react-router'
+import { useAuth } from '../../features/auth/AuthProvider'
 
 const nav = [
   { to: '/services', label: 'الخدمات' },
@@ -14,7 +15,7 @@ const bottomNav = [
   { to: '/', label: 'الرئيسية', icon: '🏠' },
   { to: '/services', label: 'الخدمات', icon: '🧰' },
   { to: '/how-it-works', label: 'كيف تعمل', icon: '❓' },
-  { to: '/login', label: 'حسابي', icon: '👤' },
+  { to: '/account', label: 'حسابي', icon: '👤' },
 ]
 
 function Logo() {
@@ -27,7 +28,8 @@ function Logo() {
 }
 
 function Header() {
-  const path = usePath()
+  const path = useLocation().pathname
+  const { session } = useAuth()
   const [open, setOpen] = useState(false)
 
   useEffect(() => setOpen(false), [path])
@@ -44,11 +46,17 @@ function Header() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <Link to="/" aria-label="صنايعي - الرئيسية"><Logo /></Link>
         <nav aria-label="التنقل الرئيسي" className="hidden gap-1 lg:flex">
-          {nav.map((i) => <Link key={i.to} to={i.to} className={linkClass}>{i.label}</Link>)}
+          {nav.map((i) => <NavLink key={i.to} to={i.to} className={linkClass}>{i.label}</NavLink>)}
         </nav>
         <div className="flex items-center gap-2">
-          <Link to="/login" className="hidden rounded-lg px-3 py-2 font-semibold text-brand-700 sm:block">دخول</Link>
-          <Link to="/register" className="rounded-xl bg-accent-400 px-4 py-2 font-semibold hover:bg-accent-500">حساب جديد</Link>
+          {session ? (
+            <Link to="/account" className="rounded-xl bg-accent-400 px-4 py-2 font-semibold hover:bg-accent-500">حسابي</Link>
+          ) : (
+            <>
+              <Link to="/login" className="hidden rounded-lg px-3 py-2 font-semibold text-brand-700 sm:block">دخول</Link>
+              <Link to="/register" className="rounded-xl bg-accent-400 px-4 py-2 font-semibold hover:bg-accent-500">حساب جديد</Link>
+            </>
+          )}
           <button type="button" className="size-11 rounded-lg text-2xl lg:hidden" aria-label="القائمة" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>
             {open ? '✕' : '☰'}
           </button>
@@ -56,8 +64,8 @@ function Header() {
       </div>
       {open && (
         <nav id="mobile-menu" aria-label="قائمة الهاتف" className="flex flex-col gap-1 border-t border-brand-100 bg-white p-3 lg:hidden">
-          {nav.map((i) => <Link key={i.to} to={i.to} className={linkClass} onClick={() => setOpen(false)}>{i.label}</Link>)}
-          <Link to="/login" className={linkClass} onClick={() => setOpen(false)}>دخول</Link>
+          {nav.map((i) => <NavLink key={i.to} to={i.to} className={linkClass} onClick={() => setOpen(false)}>{i.label}</NavLink>)}
+          <NavLink to={session ? '/account' : '/login'} className={linkClass} onClick={() => setOpen(false)}>{session ? 'حسابي' : 'دخول'}</NavLink>
         </nav>
       )}
     </header>
@@ -83,10 +91,10 @@ function BottomNav() {
   return (
     <nav aria-label="التنقل السفلي" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-brand-100 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       {bottomNav.map((i) => (
-        <Link key={i.to} to={i.to} className="flex flex-col items-center py-2 text-xs font-semibold text-muted aria-[current=page]:text-brand-700 aria-[current=page]:bg-brand-50">
+        <NavLink key={i.to} to={i.to} end className="flex flex-col items-center py-2 text-xs font-semibold text-muted aria-[current=page]:text-brand-700 aria-[current=page]:bg-brand-50">
           <span aria-hidden="true" className="text-xl">{i.icon}</span>
           {i.label}
-        </Link>
+        </NavLink>
       ))}
     </nav>
   )

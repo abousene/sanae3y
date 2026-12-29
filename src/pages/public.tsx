@@ -1,14 +1,12 @@
 import { ButtonLink, Card, PageHeader, Section } from '../components/ui'
-import { trades } from '../data/trades'
+import { TradeGrid } from '../components/TradeGrid'
 
 export function Services() {
   return (
     <>
-      <PageHeader title="الخدمات" lead="المهن المخطط دعمها عند الإطلاق." />
+      <PageHeader title="الخدمات" lead="المهن التي تدعمها المنصة." />
       <Section>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {trades.map((t) => <Card key={t.slug} title={t.name} icon={t.icon}>{t.desc}</Card>)}
-        </div>
+        <TradeGrid />
       </Section>
     </>
   )
@@ -66,7 +64,7 @@ export function About() {
 }
 
 const faqs = [
-  ['هل المنصة تعمل الآن؟', 'لا. هي قيد الإنشاء، والتسجيل والطلبات لم تُفتح بعد.'],
+  ['هل المنصة تعمل الآن؟', 'ليس بالكامل. يمكنك إنشاء حساب، لكن طلبات الخدمة لم تُفتح بعد.'],
   ['هل يمكن لمحل أو شركة التسجيل؟', 'لا. الحسابات للعملاء والصنايعية الأفراد فقط.'],
   ['هل يوجد دفع إلكتروني؟', 'ليس ضمن النطاق الأول.'],
   ['هل يظهر رقم هاتفي للجميع؟', 'لا. التصميم يخفي الهاتف والعنوان، ولا يظهران إلا للصنايعي الذي تقبل عرضه.'],
@@ -130,18 +128,6 @@ export const Privacy = () => (
     'لا نبيع البيانات الشخصية.',
   ]} />
 )
-
-export function AuthSoon({ title }: { title: string }) {
-  return (
-    <>
-      <PageHeader title={title} />
-      <Section>
-        <p className="mb-5">الحسابات تُفعَّل في المرحلة الثانية مع ربط قاعدة البيانات. لا نجمع أي بيانات الآن.</p>
-        <ButtonLink to="/">العودة للرئيسية</ButtonLink>
-      </Section>
-    </>
-  )
-}
 
 export function NotFound() {
   return (
