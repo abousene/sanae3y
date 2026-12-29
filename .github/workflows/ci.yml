@@ -35,12 +35,9 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
-      - run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - run: npm ci
       - run: npm test
       - run: npm run build
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Print lock file
-        if: always() && hashFiles('package-lock.json') != ''
-        run: echo "LOCK:$(gzip -9c package-lock.json | base64 -w0)"
