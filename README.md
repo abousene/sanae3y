@@ -2,7 +2,7 @@
 
 منصة مصرية تربط العملاء بالصنايعية الأفراد. Next.js + TypeScript + Tailwind + Supabase.
 
-**الحالة:** المرحلة 1 (صفحات عامة). الحسابات في المرحلة 2.
+**الحالة:** المرحلة 2 (الحسابات والصلاحيات).
 
 ## التشغيل
 Node 22.18 أو أحدث: `npm ci` ثم `npm run dev`. الفحوص: `npm test`, `npm run build`, `npm run test:e2e`.
@@ -17,6 +17,6 @@ Node 22.18 أو أحدث: `npm ci` ثم `npm run dev`. الفحوص: `npm test`,
 [الخطة](docs/IMPLEMENTATION_ROADMAP.md) ·
 [الاختبار](docs/TESTING_PLAN.md) ·
 [النشر](docs/DEPLOYMENT_GUIDE.md) ·
-[تقرير المرحلة](docs/PHASE_1_REPORT.md)
+[تقرير المرحلة](docs/PHASE_2_REPORT.md)
 
 `docs/archive/` يخص النسخة السابقة (Vite).

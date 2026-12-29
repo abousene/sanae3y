@@ -35,6 +35,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Start local Supabase
+        run: |
+          npx -y supabase@2 start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,postgres-meta,supavisor
+          npx -y supabase@2 status -o env > status.env
+          . ./status.env
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - run: npm run build

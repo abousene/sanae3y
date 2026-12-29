@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
-import { ButtonLink } from '@/components/ui/button'
-import { Alert, PageHeader, Section } from '@/components/ui/display'
+import { redirect } from 'next/navigation'
+import { PageHeader, Section } from '@/components/ui/display'
+import { webClient } from '@/lib/supabase/server'
+import { RegisterForm } from './register-form'
 
 export const metadata: Metadata = { title: 'حساب جديد', robots: { index: false } }
 
-export default function Register() {
+export default async function Register() {
+  const { data: { user } } = await (await webClient()).auth.getUser()
+  if (user) redirect('/account')
   return (
     <>
       <PageHeader title="حساب جديد" />
-      <Section>
-        <Alert>الحسابات تُفعَّل في المرحلة الثانية. لا نجمع أي بيانات الآن.</Alert>
-        <div className="mt-4"><ButtonLink href="/">العودة للرئيسية</ButtonLink></div>
-      </Section>
+      <Section><RegisterForm /></Section>
     </>
   )
 }

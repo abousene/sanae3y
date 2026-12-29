@@ -28,7 +28,7 @@ export default function Home() {
       <div className="bg-brand-700 text-white">
         <div className="mx-auto max-w-6xl px-4 py-10">
           <h1 className="text-3xl font-extrabold leading-snug md:text-4xl">محتاج صنايعي؟ ابحث في منطقتك</h1>
-          <p className="mt-2 mb-6 text-brand-100">المنصة قيد الإنشاء، ولم يُفتح تسجيل الصنايعية بعد.</p>
+          <p className="mt-2 mb-6 text-brand-100">المنصة قيد الإنشاء. يمكنك إنشاء حساب الآن، والبحث والطلبات لاحقًا.</p>
           <SearchForm />
         </div>
       </div>
@@ -47,7 +47,7 @@ export default function Home() {
       <Section>
         <div className="rounded-2xl bg-brand-900 p-6 text-center text-white">
           <h2 className="text-2xl font-extrabold">انضم إلى صنايعي</h2>
-          <p className="mt-2 mb-4 text-brand-100">التسجيل يفتح في المرحلة القادمة.</p>
+          <p className="mt-2 mb-4 text-brand-100">أنشئ حسابك كعميل أو صنايعي.</p>
           <ButtonLink href="/register" variant="accent">إنشاء حساب</ButtonLink>
         </div>
       </Section>
