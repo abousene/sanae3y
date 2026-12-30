@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from 'react'
 import { photoAction } from '@/app/actions/artisan'
 import type { State } from '@/app/actions/auth'
+import { documentAction } from '@/app/actions/reviews'
 import { chatPhotoAction } from '@/app/actions/chat'
 import { evidenceAction, requestPhotoAction } from '@/app/actions/requests'
 import { MAX_IMAGE_BYTES } from '@/lib/profile'
@@ -28,10 +29,10 @@ async function compress(file: File, max: number) {
   throw new Error('too large')
 }
 
-type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence' | 'chat'; label: string; submit: string; request?: string }
+type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence' | 'chat' | 'identity'; label: string; submit: string; request?: string; doc?: string }
 
-export function PhotoForm({ kind, label, submit, request }: Props) {
-  const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : kind === 'chat' ? chatPhotoAction : kind === 'evidence' ? evidenceAction : photoAction
+export function PhotoForm({ kind, label, submit, request, doc }: Props) {
+  const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : kind === 'chat' ? chatPhotoAction : kind === 'identity' ? documentAction : kind === 'evidence' ? evidenceAction : photoAction
   const [state, formAction, pending] = useActionState(action, {})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -60,6 +61,7 @@ export function PhotoForm({ kind, label, submit, request }: Props) {
     <form onSubmit={send} className="max-w-md space-y-3">
       <input type="hidden" name="kind" value={kind} />
       {request && <input type="hidden" name="request" value={request} />}
+      {doc && <input type="hidden" name="doc" value={doc} />}
       <Input label={label} name="photo" type="file" accept="image/*" />
       {kind === 'work' && <Input label="وصف العمل (اختياري)" name="caption" maxLength={200} />}
       {error && <Alert tone="danger">{error}</Alert>}

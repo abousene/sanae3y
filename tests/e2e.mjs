@@ -197,6 +197,44 @@ async function requests(artisan) {
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 
+  // التقييم والمفضلة والتوثيق
+  await p.goto(url, { waitUntil: 'networkidle' })
+  for (const label of ['التقييم العام', 'جودة العمل', 'الالتزام بالموعد', 'التعامل', 'القيمة مقابل السعر']) await p.getByLabel(label).selectOption('4')
+  await p.getByLabel('تعليقك (اختياري)').fill('شغل نظيف وفي الموعد')
+  await p.getByRole('button', { name: 'إرسال التقييم' }).click()
+  ok(await seen(p.getByRole('button', { name: 'تعديل التقييم' })), 'review saved')
+  await audit(p, 'review form')
+  const artisanUrl = base + (await p.locator('a[href^="/artisans/"]').first().getAttribute('href'))
+  await p.goto(artisanUrl, { waitUntil: 'networkidle' })
+  ok(await seen(p.getByText('★ 4.0 (1)')), 'rating shown')
+  ok(await seen(p.getByText('شغل نظيف وفي الموعد')), 'review public')
+  await p.getByRole('button', { name: '♡ حفظ في المفضلة' }).click()
+  ok(await seen(p.getByRole('button', { name: 'إزالة من المفضلة' })), 'favorited')
+  await artisan.goto(artisanUrl, { waitUntil: 'networkidle' })
+  await artisan.getByLabel(/^ردك/).fill('تشرفت بالعمل معك')
+  await artisan.getByRole('button', { name: 'إرسال الرد' }).click()
+  ok(await seen(artisan.getByText('رد الصنايعي:')), 'reply published')
+  await audit(artisan, 'reviews')
+  await p.goto(base + '/favorites', { waitUntil: 'networkidle' })
+  ok(await seen(p.getByRole('link', { name: /اسم الاختبار/ })), 'favorites list')
+  await audit(p, 'favorites')
+  await p.goto(base + '/search?min_rating=4&sort=rating')
+  ok(await seen(p.getByText('★ 4.0 (1)')), 'search by rating')
+  await p.goto(base + '/search?verified=1')
+  ok(await seen(p.getByText('لا توجد نتائج مطابقة')), 'verified filter')
+
+  await artisan.goto(base + '/account/artisan/verification', { waitUntil: 'networkidle' })
+  await artisan.getByLabel(/^الاسم رباعي/).fill('محمد أحمد علي حسن')
+  await artisan.getByRole('button', { name: 'بدء طلب التوثيق' }).click()
+  for (const label of ['وجه البطاقة', 'ظهر البطاقة']) {
+    await artisan.getByLabel(label, { exact: true }).setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+    await artisan.getByRole('button', { name: `رفع ${label}` }).click()
+    ok(await seen(artisan.getByText(`✓ رُفع: ${label}`)), `uploaded ${label}`)
+  }
+  await audit(artisan, 'verification')
+  await artisan.getByRole('button', { name: 'إرسال للمراجعة' }).click()
+  ok(await seen(artisan.getByText('طلبك قيد المراجعة')), 'verification sent')
+
   await p.goto(url, { waitUntil: 'networkidle' })
   const profileLink = await p.locator('a[href^="/artisans/"]').first().getAttribute('href')
   await p.goto(base + profileLink, { waitUntil: 'networkidle' })
@@ -216,6 +254,8 @@ async function requests(artisan) {
   ok(history.data?.messages.length === 4, 'api messages')
   ok((await (await fetch(base + '/api/v1/notifications', { headers })).json()).data?.notices.length > 0, 'api notifications')
   ok((await fetch(base + '/api/v1/conversations')).status === 401, 'api chat needs auth')
+  ok((await (await fetch(base + '/api/v1/favorites', { headers })).json()).data?.length === 1, 'api favorites')
+  ok((await (await fetch(`${base}/api/v1/artisans/${artisanUrl.split('/').pop()}/reviews`)).json()).data?.[0]?.stars === 4, 'api reviews')
   await c.context.close()
 }
 

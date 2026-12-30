@@ -27,7 +27,7 @@ export default async function Notifications() {
               {notices.map((n) => (
                 <li key={n.id}>
                   <Link
-                    href={n.conversation_id ? `/messages/${n.conversation_id}` : `/requests/${n.request_id}`}
+                    href={n.conversation_id ? `/messages/${n.conversation_id}` : n.request_id ? `/requests/${n.request_id}` : '/account/artisan/verification'}
                     className="block rounded-2xl border border-brand-100 bg-white p-4 hover:bg-brand-50"
                   >
                     <p className="flex justify-between gap-2 font-semibold">

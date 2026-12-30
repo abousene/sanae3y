@@ -70,11 +70,16 @@ export function SearchFilters({ filters: f, professions, governorates, areas, su
       </div>
       <p role="status" className="text-muted">{message || (position ? 'تم تحديد موقعك التقريبي. المسافات تقديرية.' : '')}</p>
 
-      <details open={Boolean(f.minYears || f.maxPrice || f.available || f.accepting || f.emergency)}>
+      <details open={Boolean(f.minYears || f.maxPrice || f.available || f.accepting || f.emergency || f.minRating || f.verified)}>
         <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-700">فلاتر أكثر</summary>
         <div className="grid gap-3 md:grid-cols-2">
           <Input label="أقل سنوات خبرة" name="min_years" type="number" min="1" max="60" inputMode="numeric" defaultValue={f.minYears ?? ''} />
           <Input label="أقصى سعر يبدأ منه (ج.م)" name="max_price" type="number" min="1" inputMode="numeric" defaultValue={f.maxPrice ?? ''} />
+          <Select label="أقل تقييم" name="min_rating" defaultValue={f.minRating ?? ''}>
+            <option value="">أي تقييم</option>
+            {[4, 3, 2].map((n) => <option key={n} value={n}>{n} نجوم فأعلى</option>)}
+          </Select>
+          <Checkbox label="الموثقون فقط" name="verified" defaultChecked={f.verified} />
           <Checkbox label="متاح الآن" name="available" defaultChecked={f.available} />
           <Checkbox label="يستقبل طلبات جديدة" name="accepting" defaultChecked={f.accepting} />
           <Checkbox label="يستقبل الطوارئ" name="emergency" defaultChecked={f.emergency} />

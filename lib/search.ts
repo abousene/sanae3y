@@ -5,7 +5,7 @@ type Params = Record<string, string | string[] | undefined>
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? ''
 
-export const sorts = { '': 'المتاح الآن ثم الأحدث', near: 'الأقرب', experience: 'الأكثر خبرة', price: 'أقل سعر استرشادي' } as const
+export const sorts = { '': 'المتاح الآن ثم الأحدث', near: 'الأقرب', experience: 'الأكثر خبرة', price: 'أقل سعر استرشادي', rating: 'الأعلى تقييمًا' } as const
 export type Sort = keyof typeof sorts
 
 /** يقبل القيم المعروفة والأرقام ضمن حدودها فقط؛ أي قيمة أخرى في الرابط تُهمل. */
@@ -38,6 +38,8 @@ export function parseSearch(params: Params) {
     available: on('available'),
     accepting: on('accepting'),
     emergency: on('emergency'),
+    minRating: whole('min_rating', 1, 5),
+    verified: on('verified'),
     sort: (Object.hasOwn(sorts, sort) ? sort : '') as Sort,
     page: whole('page', 1, 500) ?? 1,
   }

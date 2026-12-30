@@ -7,13 +7,14 @@ export type SearchRow = {
   user_id: string; full_name: string; governorate: string | null; area_name: string | null; profession: string; icon: string
   experience_years: number | null; available_now: boolean; emergency: boolean; accepts_requests: boolean
   avatar_path: string | null; min_price: number | null; distance_km: number | null; in_radius: boolean | null; total: number
+  rating_avg: number | null; rating_count: number; is_verified: boolean
 }
 
 export async function searchArtisans(client: SupabaseClient, f: Filters): Promise<SearchRow[]> {
   const { data, error } = await client.rpc('search_artisans', {
     p_profession: f.profession?.slug, p_subcategory: f.subcategory, p_governorate: f.governorate?.slug, p_area: f.area,
     p_lat: f.lat, p_lng: f.lng, p_max_km: f.maxKm, p_min_years: f.minYears, p_max_price: f.maxPrice,
-    p_available: f.available, p_accepting: f.accepting, p_emergency: f.emergency, p_sort: f.sort || undefined, p_page: f.page,
+    p_available: f.available, p_accepting: f.accepting, p_emergency: f.emergency, p_sort: f.sort || undefined, p_page: f.page, p_min_rating: f.minRating, p_verified: f.verified,
   })
   if (error) throw new Error('تعذّر البحث')
   return data as SearchRow[]

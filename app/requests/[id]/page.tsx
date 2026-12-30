@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, withdrawAction } from '@/app/actions/requests'
 import { startChatAction } from '@/app/actions/chat'
+import { ReviewForm } from '@/components/reviews'
+import { myReview } from '@/services/reviews'
 import { Execution } from '@/components/execution'
 import { ActionForm } from '@/components/action-form'
 import { PhotoForm } from '@/components/photo-form'
@@ -121,6 +123,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       )}
 
       <Execution r={r} uid={user.id} />
+
+      {owner && r.status === 'closed' && r.booking && <ReviewForm request={r.id} review={await myReview(supabase, r.id)} />}
 
       {!owner && (
         <Section title="عرضي">
