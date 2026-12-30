@@ -3,11 +3,10 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { blockAction, sendAction } from '@/app/actions/chat'
 import { ActionForm } from '@/components/action-form'
-import { LiveChat } from '@/components/live-chat'
+import { LiveMessages } from '@/components/live-messages'
 import { PhotoForm } from '@/components/photo-form'
 import { Alert, PageHeader, Section } from '@/components/ui/display'
 import { Textarea } from '@/components/ui/field'
-import { cairoTime } from '@/lib/chat'
 import { webClient } from '@/lib/supabase/server'
 import { getChat } from '@/services/chat'
 
@@ -23,7 +22,6 @@ export default async function Chat({ params, searchParams }: Props) {
   const chat = await getChat(supabase, (await params).id, before)
   if (!chat) notFound()
   const { conversation: c, messages, older } = chat
-  const last = messages.at(-1)?.id ?? 0
   const myLast = messages.findLast((m) => m.sender_id === user.id)?.id ?? 0
 
   return (
@@ -37,22 +35,7 @@ export default async function Chat({ params, searchParams }: Props) {
           </p>
           {older && <Link className="block text-center font-semibold underline" href={`?before=${messages[0].id}`}>رسائل أقدم</Link>}
           {before && <Link className="block text-center font-semibold underline" href={`/messages/${c.id}`}>العودة لأحدث الرسائل</Link>}
-          <ul className="space-y-2" aria-live="polite">
-            {messages.map((m) => {
-              const mine = m.sender_id === user.id
-              return (
-                <li key={m.id} className={`w-fit max-w-[85%] rounded-2xl p-3 ${mine ? 'ms-auto bg-brand-100' : 'border border-brand-100 bg-white'}`}>
-                  <span className="sr-only">{mine ? 'أنت' : c.other_name}: </span>
-                  {m.body && <p className="whitespace-pre-line break-words">{m.body}</p>}
-                  {m.image && <img src={m.image} alt="صورة مرسلة" className="max-h-72 rounded-xl" />}
-                  <p className="text-xs text-muted">
-                    {cairoTime(m.created_at)}
-                    {mine && (m.id <= c.other_read ? ' · ✓✓ قُرئت' : ' · ✓ أُرسلت')}
-                  </p>
-                </li>
-              )
-            })}
-          </ul>
+          <LiveMessages key={before ?? 'latest'} id={c.id} me={user.id} otherName={c.other_name} initial={messages} otherRead={Number(c.other_read)} live={!before} />
 
           {c.blocked ? (
             <Alert tone="warning">المراسلة محظورة.</Alert>
@@ -80,7 +63,6 @@ export default async function Chat({ params, searchParams }: Props) {
           )}
         </div>
       </Section>
-      {!before && <LiveChat id={c.id} lastId={last} otherRead={Number(c.other_read)} />}
     </>
   )
 }
