@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: postgis/postgis:17-3.5
         env:
           POSTGRES_PASSWORD: postgres
         ports: ['5432:5432']
@@ -22,9 +22,10 @@ jobs:
       PGHOST: localhost
       PGUSER: postgres
       PGPASSWORD: postgres
-      PGDATABASE: postgres
+      PGDATABASE: tests
     steps:
       - uses: actions/checkout@v5
+      - run: createdb --maintenance-db=postgres --template=template0 tests
       - run: bash supabase/tests/run.sh
 
   build:

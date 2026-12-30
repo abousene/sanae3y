@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { captionAction, deletePhotoAction, deleteServiceAction, detailsAction, serviceAction } from '@/app/actions/artisan'
+import { captionAction, coverageAction, deletePhotoAction, deleteServiceAction, detailsAction, serviceAction } from '@/app/actions/artisan'
 import { ActionForm } from '@/components/action-form'
+import { LocationForm } from '@/components/coverage'
 import { PhotoForm } from '@/components/photo-form'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { Alert, PageHeader, Section } from '@/components/ui/display'
@@ -10,6 +11,7 @@ import { mediaUrl } from '@/lib/media'
 import { MAX_PHOTOS, MAX_SERVICES, priceText, priceTypes, weekDays, type PriceType } from '@/lib/profile'
 import { webClient } from '@/lib/supabase/server'
 import { getArtisan } from '@/services/artisan'
+import { listAreas } from '@/services/search'
 
 export const metadata: Metadata = { title: 'الملف المهني', robots: { index: false } }
 
@@ -38,6 +40,13 @@ export default async function ArtisanSettings() {
   const options = await supabase.from('profession_subcategories').select('id, name_ar').eq('profession_id', me.primary_profession_id).order('sort_order')
   if (options.error) throw new Error('تعذّر تحميل التخصصات')
   const chosen = new Set(me.subcategories.map((s) => s.id))
+  const [{ governorates, areas }, location] = await Promise.all([
+    listAreas(supabase),
+    supabase.from('artisan_locations').select('radius_km').eq('artisan_id', user.id).maybeSingle(),
+  ])
+  if (location.error) throw new Error('تعذّر تحميل الموقع')
+  const served = new Set(me.areas.map((a) => a.id))
+  const extra = new Set(me.extra_governorates.map((g) => g.id))
 
   return (
     <>
@@ -79,6 +88,29 @@ export default async function ArtisanSettings() {
           <Checkbox label="أستقبل طلبات الطوارئ" name="emergency" defaultChecked={me.emergency} />
           <Checkbox label="انشر ملفي للزوار (الاسم والصور والخدمات، دون رقم الهاتف)" name="is_published" defaultChecked={me.is_published} />
         </ActionForm>
+      </Section>
+
+      <Section title="مناطق الخدمة">
+        <ActionForm action={coverageAction} submit="حفظ المناطق">
+          <fieldset>
+            <legend className="font-semibold">المناطق داخل محافظتك</legend>
+            {!me.governorate_id && <p className="text-muted">اختر محافظتك من صفحة حسابي أولًا.</p>}
+            <div className="grid max-h-72 grid-cols-2 overflow-y-auto">
+              {areas.filter((a) => a.governorate_id === me.governorate_id).map((a) => <Checkbox key={a.id} label={a.name_ar} name="areas" value={a.id} defaultChecked={served.has(a.id)} />)}
+            </div>
+          </fieldset>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand-700">محافظات أخرى أخدمها</summary>
+            <div className="grid grid-cols-2">
+              {governorates.filter((g) => g.id !== me.governorate_id).map((g) => <Checkbox key={g.id} label={g.name_ar} name="governorates" value={g.id} defaultChecked={extra.has(g.id)} />)}
+            </div>
+          </details>
+        </ActionForm>
+      </Section>
+
+      <Section title="موقعي">
+        <p className="mb-3 max-w-md text-muted">يُستخدم لحساب المسافة التقريبية في البحث. لا يظهر موقعك لأحد، ويُحفظ مقربًا إلى نحو كيلومتر.</p>
+        <LocationForm saved={Boolean(location.data)} radius={location.data?.radius_km ?? 20} />
       </Section>
 
       <Section title={`خدماتي (${me.services.length} من ${MAX_SERVICES})`}>

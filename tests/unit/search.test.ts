@@ -25,3 +25,11 @@ test('البحث يقبل المعروف ويهمل غيره', () => {
   assert.equal(parseSearch({ profession: '<script>' }).profession, undefined)
   assert.equal(parseSearch({}).governorate, undefined)
 })
+
+test('فلاتر البحث: حدود الأرقام وتقريب الموقع', () => {
+  const f = parseSearch({ lat: '30.0444', lng: '31.2357', sort: 'near', min_years: '-1', page: 'x', max_price: '150', available: 'on' })
+  assert.deepEqual([f.lat, f.lng, f.sort, f.minYears, f.page, f.maxPrice, f.available], [30.04, 31.24, 'near', undefined, 1, 150, true])
+  assert.equal(parseSearch({ lat: '51.5', lng: '0' }).lat, undefined)
+  assert.equal(parseSearch({ max_km: '5' }).maxKm, undefined)
+  assert.equal(parseSearch({ sort: 'constructor' }).sort, '')
+})

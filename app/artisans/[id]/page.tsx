@@ -41,6 +41,11 @@ export default async function ArtisanPage({ params }: Props) {
           <ul className="flex flex-wrap gap-2">{a.subcategories.map((s) => <li key={s.id}><Badge>{s.name_ar}</Badge></li>)}</ul>
         </Section>
       )}
+      {(a.areas.length > 0 || a.extra_governorates.length > 0) && (
+        <Section title="مناطق الخدمة">
+          <ul className="flex flex-wrap gap-2">{[...a.areas, ...a.extra_governorates].map((x) => <li key={x.name_ar}><Badge>{x.name_ar}</Badge></li>)}</ul>
+        </Section>
+      )}
       {a.services.length > 0 && (
         <Section title="الخدمات والأسعار">
           <ul className="max-w-2xl space-y-3">
