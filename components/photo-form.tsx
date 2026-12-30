@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent } from 'react'
 import { photoAction } from '@/app/actions/artisan'
 import type { State } from '@/app/actions/auth'
+import { chatPhotoAction } from '@/app/actions/chat'
 import { evidenceAction, requestPhotoAction } from '@/app/actions/requests'
 import { MAX_IMAGE_BYTES } from '@/lib/profile'
 import { Button } from './ui/button'
@@ -27,10 +28,10 @@ async function compress(file: File, max: number) {
   throw new Error('too large')
 }
 
-type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence'; label: string; submit: string; request?: string }
+type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence' | 'chat'; label: string; submit: string; request?: string }
 
 export function PhotoForm({ kind, label, submit, request }: Props) {
-  const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : kind === 'evidence' ? evidenceAction : photoAction
+  const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : kind === 'chat' ? chatPhotoAction : kind === 'evidence' ? evidenceAction : photoAction
   const [state, formAction, pending] = useActionState(action, {})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)

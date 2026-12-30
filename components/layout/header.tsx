@@ -9,11 +9,17 @@ import { navLinks } from './links'
 export function Header() {
   const path = usePathname()
   const [open, setOpen] = useState(false)
-  const [signedIn, setSignedIn] = useState(false)
+  const [session, setSession] = useState({ signedIn: false, messages: 0, notifications: 0 })
 
   // كوكي الجلسة لا يقرؤها المتصفح، فنسأل الخادم عن وجودها
   useEffect(() => {
-    fetch('/api/session', { cache: 'no-store' }).then((r) => r.json()).then((s) => setSignedIn(s.signedIn === true), () => {})
+    const load = () => {
+      if (document.visibilityState !== 'visible') return
+      fetch('/api/session', { cache: 'no-store' }).then((r) => r.json()).then(setSession, () => {})
+    }
+    load()
+    const timer = setInterval(load, 30_000)
+    return () => clearInterval(timer)
   }, [path])
 
   useEffect(() => setOpen(false), [path])
@@ -44,9 +50,11 @@ export function Header() {
         </Link>
         <nav aria-label="التنقل الرئيسي" className="hidden gap-1 lg:flex">{links}</nav>
         <div className="flex items-center gap-1 sm:gap-2">
-          {signedIn ? (
+          {session.signedIn ? (
             <>
-              <Link href="/requests" className="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">الطلبات</Link>
+              <Counter href="/messages" icon="💬" label="الرسائل" count={session.messages} />
+              <Counter href="/notifications" icon="🔔" label="الإشعارات" count={session.notifications} />
+              <Link href="/requests" className="hidden sm:block rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">الطلبات</Link>
               <Link href="/account" className="rounded-xl bg-accent-400 px-3 py-2 text-sm font-semibold hover:bg-accent-500 sm:text-base">حسابي</Link>
             </>
           ) : (
@@ -64,5 +72,14 @@ export function Header() {
         <nav id="mobile-menu" aria-label="قائمة الهاتف" className="flex flex-col gap-1 border-t border-brand-100 p-3 lg:hidden">{links}</nav>
       )}
     </header>
+  )
+}
+
+function Counter({ href, icon, label, count }: { href: string; icon: string; label: string; count: number }) {
+  return (
+    <Link href={href} aria-label={count ? `${label}: ${count} غير مقروءة` : label} className="relative flex size-11 items-center justify-center rounded-lg text-xl hover:bg-brand-50">
+      <span aria-hidden="true">{icon}</span>
+      {count > 0 && <span aria-hidden="true" className="absolute top-0 end-0 rounded-full bg-danger px-1.5 text-xs font-bold text-white">{count > 99 ? '99+' : count}</span>}
+    </Link>
   )
 }

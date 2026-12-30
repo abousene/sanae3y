@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { startChatAction } from '@/app/actions/chat'
 import { complaintAction } from '@/app/actions/requests'
 import { ActionForm } from '@/components/action-form'
 import { Select, Textarea } from '@/components/ui/field'
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtisanPage({ params }: Props) {
   const a = await load((await params).id)
   if (!a) notFound()
-  const viewer = (await (await webClient()).auth.getUser()).data.user?.id
+  const supabase = await webClient()
+  const viewer = (await supabase.auth.getUser()).data.user?.id
+  const viewerRole = viewer ? (await supabase.from('profiles').select('role').eq('id', viewer).maybeSingle()).data?.role : null
   const place = [a.governorate, a.area_name].filter(Boolean).join('، ')
 
   return (
@@ -84,7 +87,12 @@ export default async function ArtisanPage({ params }: Props) {
         <p>{a.work_days.length ? [...a.work_days].sort().map((d) => weekDays[d]).join('، ') : 'لم تُحدد الأيام'}</p>
         {a.work_from && a.work_to && <p>من <bdi dir="ltr">{a.work_from.slice(0, 5)}</bdi> إلى <bdi dir="ltr">{a.work_to.slice(0, 5)}</bdi></p>}
         {a.is_published && a.accepts_requests && <div className="mt-4"><ButtonLink href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink></div>}
-        <p className="mt-4 text-muted">المحادثة داخل الموقع تتاح قريبًا.</p>
+        <div className="mt-4 max-w-md">
+          {!viewer && <ButtonLink variant="outline" href="/login">سجل الدخول لمراسلته</ButtonLink>}
+          {viewerRole === 'customer' && a.is_published && (
+            <ActionForm action={startChatAction} submit="مراسلة داخل الموقع"><input type="hidden" name="user" value={a.user_id} /></ActionForm>
+          )}
+        </div>
       </Section>
       {a.is_published && viewer && viewer !== a.user_id && (
         <Section>

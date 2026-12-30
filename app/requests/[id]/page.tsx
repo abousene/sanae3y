@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, withdrawAction } from '@/app/actions/requests'
+import { startChatAction } from '@/app/actions/chat'
 import { Execution } from '@/components/execution'
 import { ActionForm } from '@/components/action-form'
 import { PhotoForm } from '@/components/photo-form'
@@ -97,6 +98,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
                     <h3 className="text-lg font-semibold"><Link className="underline" href={`/artisans/${q.artisan_id}`}>{q.name}</Link></h3>
                     {q.experience !== null && <p className="text-muted">سنوات الخبرة: {q.experience}</p>}
                     <QuoteDetails q={q} />
+                    <ActionForm action={startChatAction} submit="مراسلة">
+                      <input type="hidden" name="user" value={q.artisan_id} />
+                      <input type="hidden" name="request" value={r.id} />
+                    </ActionForm>
                     {r.status === 'offers' && q.status === 'pending' && (
                       <>
                         <p className="text-sm text-muted">عند القبول يظهر رقمك وعنوانك لهذا الصنايعي، ورقمه لك.</p>
@@ -119,6 +124,14 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
 
       {!owner && (
         <Section title="عرضي">
+          {(mine?.status === 'pending' || mine?.status === 'accepted') && (
+            <div className="mb-4 max-w-md">
+              <ActionForm action={startChatAction} submit="مراسلة العميل">
+                <input type="hidden" name="user" value={r.customer_id} />
+                <input type="hidden" name="request" value={r.id} />
+              </ActionForm>
+            </div>
+          )}
           {mine && <div className={`${card} mb-4 max-w-md space-y-2`}><QuoteDetails q={mine} /></div>}
           {open && mine?.status !== 'rejected' ? (
             <>

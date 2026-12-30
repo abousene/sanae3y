@@ -25,6 +25,10 @@ export default async function Account() {
       <PageHeader title="حسابي" />
       <Section title={me.artisan ? 'الطلبات والعروض' : 'طلباتي'}>
         <ButtonLink href="/requests">{me.artisan ? 'طلبات العملاء وعروضي' : 'طلبات الخدمة'}</ButtonLink>
+        <p className="mt-3 flex flex-wrap gap-3">
+          <ButtonLink variant="outline" href="/messages">الرسائل</ButtonLink>
+          <ButtonLink variant="outline" href="/notifications">الإشعارات وإعداداتها</ButtonLink>
+        </p>
       </Section>
       {me.artisan && (
         <Section title="ملفي المهني">
