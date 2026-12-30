@@ -57,6 +57,69 @@ const audit = async (page, name) => {
   ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} overflow`)
 }
 
+// دورة الطلب كاملة: عميل ينشئ، صنايعي يعرض، عميل يقبل
+async function requests(artisan) {
+  const c = await newPage()
+  const p = c.page
+  await fillRegister(p, { role: 'عميل أبحث عن صنايعي', phone: '01512345678' })
+  await p.getByRole('button', { name: 'إنشاء الحساب' }).click()
+  await p.waitForURL('**/account')
+  await p.goto(base + '/requests/new', { waitUntil: 'networkidle' })
+  await p.getByLabel('عنوان الطلب').fill('تسريب في الحمام')
+  await p.locator('select[name=profession]').selectOption('plumber')
+  await p.getByLabel('وصف المشكلة أو الخدمة').fill('يوجد تسريب مياه تحت الحوض')
+  await p.locator('select[name=governorate]').selectOption('giza')
+  await p.locator('select[name=area]').selectOption({ label: 'الهرم' })
+  await p.getByLabel(/^العنوان بالتفصيل/).fill('شارع الاختبار 5')
+  await audit(p, 'new request')
+  await p.getByRole('button', { name: 'إرسال الطلب' }).click()
+  await p.waitForURL(/\/requests\/[0-9a-f-]{36}$/)
+  const url = p.url()
+  const png = await p.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 600
+    canvas.getContext('2d').fillRect(0, 0, 300, 300)
+    return canvas.toDataURL('image/png').split(',')[1]
+  })
+  await p.getByLabel(/^أضف صورة توضيحية/).setInputFiles({ name: 'leak.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await p.getByRole('button', { name: 'رفع صورة الطلب' }).click()
+  ok(await seen(p.getByRole('img', { name: 'صورة الطلب 1' })), 'request photo')
+  const photo = await p.getByRole('img', { name: 'صورة الطلب 1' }).getAttribute('src')
+  ok(photo.includes('token='), 'photo url is signed')
+  ok((await fetch(photo.replace(/\/sign\//, '/public/').split('?')[0])).status !== 200, 'request photo not public')
+
+  await artisan.goto(base + '/requests', { waitUntil: 'networkidle' })
+  await artisan.getByRole('link', { name: /تسريب في الحمام/ }).click()
+  await artisan.waitForURL('**/requests/*')
+  ok(await seen(artisan.getByRole('img', { name: 'صورة الطلب 1' })), 'artisan sees photo')
+  ok(!(await artisan.content()).includes('شارع الاختبار'), 'address hidden before acceptance')
+  await artisan.getByLabel('السعر بالجنيه').fill('300')
+  await artisan.getByLabel('وصف العمل وما يشمله').fill('كشف وإصلاح التسريب بالكامل')
+  await artisan.getByRole('button', { name: 'إرسال العرض' }).click()
+  ok(await seen(artisan.getByText('بانتظار العميل')), 'quote sent')
+  await audit(artisan, 'artisan request view')
+
+  await p.goto(url, { waitUntil: 'networkidle' })
+  ok(await seen(p.getByText('300 ج.م')), 'customer sees quote')
+  ok(!(await p.content()).includes('01012345678'), 'artisan phone hidden before acceptance')
+  await audit(p, 'customer request view')
+  await p.getByRole('button', { name: 'قبول العرض' }).click()
+  ok(await seen(p.getByRole('heading', { name: 'الصنايعي المختار' })), 'accepted')
+  ok(await seen(p.getByText('01012345678')), 'artisan phone after acceptance')
+  console.log(`SHOT:request:${(await p.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+
+  await artisan.reload({ waitUntil: 'networkidle' })
+  ok(await seen(artisan.getByText('شارع الاختبار 5')), 'winner sees address')
+  ok(await seen(artisan.getByText('01512345678')), 'winner sees phone')
+
+  const login = await (await fetch(`${base}/api/v1/auth/login`, { method: 'POST', body: JSON.stringify({ identifier: '01512345678', password: 'password-123' }) })).json()
+  const headers = { Authorization: `Bearer ${login.data?.access_token}` }
+  const mine = await (await fetch(base + '/api/v1/requests', { headers })).json()
+  ok(mine.data?.length === 1 && mine.data[0].status === 'selected', 'api my requests')
+  ok((await fetch(base + '/api/v1/requests')).status === 401, 'api requests need auth')
+  await c.context.close()
+}
+
 // الملف المهني والمعرض، برفع حقيقي إلى Storage المحلي
 async function professional(page) {
   await page.goto(base + '/account/artisan', { waitUntil: 'networkidle' })
@@ -141,6 +204,9 @@ async function professional(page) {
   ok(await seen(visitor.page.getByRole('link', { name: /اسم الاختبار/ })), 'listed in profession')
   const api = await (await fetch(`${base}/api/v1/artisans/${publicUrl.split('/').pop()}`)).json()
   ok(api.data?.services.length === 1 && api.data?.portfolio.length === 1 && !JSON.stringify(api).includes('01012345678'), 'api artisan')
+
+  await requests(page)
+  await page.goto(base + '/account/artisan', { waitUntil: 'networkidle' })
 
   await page.getByRole('button', { name: 'حذف الصورة' }).click()
   ok(await seen(page.getByText('معرض أعمالي (0 من 12)')), 'photo deleted')

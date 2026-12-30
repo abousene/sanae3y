@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { ButtonLink } from '@/components/ui/button'
 import { Alert, Badge, PageHeader, Section } from '@/components/ui/display'
 import { mediaUrl } from '@/lib/media'
 import { priceText, weekDays } from '@/lib/profile'
@@ -77,7 +78,8 @@ export default async function ArtisanPage({ params }: Props) {
       <Section title="مواعيد العمل">
         <p>{a.work_days.length ? [...a.work_days].sort().map((d) => weekDays[d]).join('، ') : 'لم تُحدد الأيام'}</p>
         {a.work_from && a.work_to && <p>من <bdi dir="ltr">{a.work_from.slice(0, 5)}</bdi> إلى <bdi dir="ltr">{a.work_to.slice(0, 5)}</bdi></p>}
-        <p className="mt-4 text-muted">طلب الخدمة والتواصل يتاحان في المراحل القادمة.</p>
+        {a.is_published && a.accepts_requests && <div className="mt-4"><ButtonLink href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink></div>}
+        <p className="mt-4 text-muted">المحادثة داخل الموقع تتاح قريبًا.</p>
       </Section>
     </>
   )

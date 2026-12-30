@@ -2,6 +2,8 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from 'react'
 import { photoAction } from '@/app/actions/artisan'
+import type { State } from '@/app/actions/auth'
+import { requestPhotoAction } from '@/app/actions/requests'
 import { MAX_IMAGE_BYTES } from '@/lib/profile'
 import { Button } from './ui/button'
 import { Alert } from './ui/display'
@@ -25,8 +27,11 @@ async function compress(file: File, max: number) {
   throw new Error('too large')
 }
 
-export function PhotoForm({ kind, label, submit }: { kind: 'avatar' | 'work'; label: string; submit: string }) {
-  const [state, formAction, pending] = useActionState(photoAction, {})
+type Props = { kind: 'avatar' | 'work' | 'request'; label: string; submit: string; request?: string }
+
+export function PhotoForm({ kind, label, submit, request }: Props) {
+  const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : photoAction
+  const [state, formAction, pending] = useActionState(action, {})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -53,6 +58,7 @@ export function PhotoForm({ kind, label, submit }: { kind: 'avatar' | 'work'; la
   return (
     <form onSubmit={send} className="max-w-md space-y-3">
       <input type="hidden" name="kind" value={kind} />
+      {request && <input type="hidden" name="request" value={request} />}
       <Input label={label} name="photo" type="file" accept="image/*" />
       {kind === 'work' && <Input label="وصف العمل (اختياري)" name="caption" maxLength={200} />}
       {error && <Alert tone="danger">{error}</Alert>}
