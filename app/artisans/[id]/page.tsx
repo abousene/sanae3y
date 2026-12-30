@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
+import { complaintAction } from '@/app/actions/requests'
+import { ActionForm } from '@/components/action-form'
+import { Select, Textarea } from '@/components/ui/field'
+import { complaintReasons } from '@/lib/requests'
 import { ButtonLink } from '@/components/ui/button'
 import { Alert, Badge, PageHeader, Section } from '@/components/ui/display'
 import { mediaUrl } from '@/lib/media'
@@ -21,6 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ArtisanPage({ params }: Props) {
   const a = await load((await params).id)
   if (!a) notFound()
+  const viewer = (await (await webClient()).auth.getUser()).data.user?.id
   const place = [a.governorate, a.area_name].filter(Boolean).join('، ')
 
   return (
@@ -81,6 +86,20 @@ export default async function ArtisanPage({ params }: Props) {
         {a.is_published && a.accepts_requests && <div className="mt-4"><ButtonLink href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink></div>}
         <p className="mt-4 text-muted">المحادثة داخل الموقع تتاح قريبًا.</p>
       </Section>
+      {a.is_published && viewer && viewer !== a.user_id && (
+        <Section>
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-danger">الإبلاغ عن هذا الملف</summary>
+            <ActionForm action={complaintAction} submit="إرسال البلاغ">
+              <input type="hidden" name="target" value={a.user_id} />
+              <Select label="السبب" name="reason">
+                {Object.entries(complaintReasons).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+              </Select>
+              <Textarea label="التفاصيل" name="details" minLength={10} maxLength={1000} required />
+            </ActionForm>
+          </details>
+        </Section>
+      )}
     </>
   )
 }

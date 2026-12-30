@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
+import type { disputeReasons, disputeStatuses } from '../lib/requests'
 import { isCleanJpeg, isUuid, MAX_IMAGE_BYTES } from '../lib/profile'
 import type { RequestStatus, times, urgencies } from '../lib/requests'
 
@@ -12,6 +13,9 @@ const date = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : null
 
 const messages: [string, string][] = [
   ['limit_reached', 'وصلت للحد الأقصى. أغلق طلبًا مفتوحًا أو احذف صورة أولًا.'],
+  ['reason_required', 'اكتب سبب الإلغاء.'],
+  ['one_open_dispute', 'يوجد نزاع مفتوح على هذا الطلب.'],
+  ['one_open_complaint', 'بلاغك السابق ما زال قيد المراجعة.'],
   ['past_date', 'التاريخ لا يمكن أن يكون في الماضي.'],
   ['bad_transition', 'لا يمكن تنفيذ ذلك في الحالة الحالية للطلب.'],
   ['changed', 'عدّل الصنايعي عرضه. راجع العرض الجديد ثم اقبله.'],
@@ -67,17 +71,43 @@ export async function submitQuotation(client: SupabaseClient, request: string, i
   })
 }
 
-export async function addRequestPhoto(client: SupabaseClient, uid: string, request: string, file: unknown): Promise<Result> {
+export const addRequestPhoto = (client: SupabaseClient, uid: string, request: string, file: unknown) =>
+  addPrivatePhoto(client, uid, request, file, 'request-media', 'add_request_photo')
+export const addEvidence = (client: SupabaseClient, uid: string, dispute: string, file: unknown) =>
+  addPrivatePhoto(client, uid, dispute, file, 'dispute-evidence', 'add_dispute_evidence')
+
+export const advanceRequest = (c: SupabaseClient, id: string, step: string, when: unknown) =>
+  isUuid(id) ? call(c, 'advance_request', { p_id: id, p_step: step, p_date: date(when) }) : badId
+export const addDisputeNote = (c: SupabaseClient, id: string, note: string) =>
+  isUuid(id) && note.trim().length >= 2 && note.length <= 1000 ? call(c, 'add_dispute_note', { p_dispute: id, p_body: note }) : { error: 'اكتب ردك (حتى 1000 حرف).' }
+export const withdrawDispute = (c: SupabaseClient, id: string) => (isUuid(id) ? call(c, 'withdraw_dispute', { p_dispute: id }) : badId)
+
+export async function openDispute(client: SupabaseClient, request: string, input: Input): Promise<Result> {
+  const details = str(input.details)
   if (!isUuid(request)) return badId
+  if (details.length < 10 || details.length > 2000) return { error: 'اشرح المشكلة في 10 أحرف على الأقل.' }
+  return call(client, 'open_dispute', { p_request: request, p_reason: str(input.reason), p_details: details })
+}
+
+export async function fileComplaint(client: SupabaseClient, target: string, input: Input): Promise<Result> {
+  const details = str(input.details)
+  if (!isUuid(target)) return badId
+  if (details.length < 10 || details.length > 1000) return { error: 'اشرح البلاغ في 10 أحرف على الأقل.' }
+  return call(client, 'file_complaint', { p_target: target, p_reason: str(input.reason), p_details: details })
+}
+
+/** `folder` هو الطلب أو النزاع، والمسار {المستخدم}/{folder}/ملف */
+async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: string): Promise<Result> {
+  if (!isUuid(folder)) return badId
   if (!(file instanceof File) || !file.size) return { error: 'اختر صورة.' }
   if (file.size > MAX_IMAGE_BYTES) return { error: 'الصورة أكبر من المسموح.' }
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!isCleanJpeg(bytes)) return { error: 'ملف الصورة غير مقبول.' }
-  const path = `${uid}/${request}/${randomUUID()}.jpg`
-  const storage = client.storage.from('request-media')
+  const path = `${uid}/${folder}/${randomUUID()}.jpg`
+  const storage = client.storage.from(bucket)
   const uploaded = await storage.upload(path, bytes, { contentType: 'image/jpeg' })
   if (uploaded.error) return { error: 'تعذّر رفع الصورة (الحد 4 صور).' }
-  const { error } = await client.rpc('add_request_photo', { p_id: request, p_path: path })
+  const { error } = await client.rpc(fn, fn === 'add_request_photo' ? { p_id: folder, p_path: path } : { p_dispute: folder, p_path: path })
   if (error) {
     await storage.remove([path])
     return fail(error.message)
@@ -89,6 +119,12 @@ export type ServiceRequest = {
   id: string; number: number; customer_id: string; target_artisan_id: string | null; profession_id: number; subcategory_id: number | null
   governorate_id: number; area_id: number | null; title: string; description: string; preferred_date: string | null
   preferred_time: keyof typeof times; budget: number | null; urgency: keyof typeof urgencies; status: RequestStatus; cancel_reason: string | null; created_at: string
+  cancelled_by: string | null; cancelled_from: RequestStatus | null
+}
+export type Booking = { artisan_id: string; price: number; scheduled_date: string | null; started_at: string | null; completed_at: string | null }
+export type Dispute = {
+  id: string; opened_by: string; reason: keyof typeof disputeReasons; details: string
+  status: keyof typeof disputeStatuses; resolution: string | null; created_at: string
 }
 export type Quotation = {
   id: string; request_id: string; artisan_id: string; price: number; work_description: string; materials: string | null
@@ -138,8 +174,31 @@ export async function getRequest(client: SupabaseClient, id: string) {
     client.from('profiles').select('id, full_name').in('id', ids),
     client.from('artisan_profiles').select('user_id, experience_years').in('user_id', ids),
   ])
+  const [booking, disputes] = await Promise.all([
+    client.from('bookings').select('artisan_id, price, scheduled_date, started_at, completed_at').eq('request_id', id).maybeSingle(),
+    client.from('disputes').select('id, opened_by, reason, details, status, resolution, created_at').eq('request_id', id).order('created_at'),
+  ])
+  if (booking.error || disputes.error) throw new Error('تعذّر تحميل الطلب')
+  const disputeIds = disputes.data.map((d) => d.id as string)
+  const [notes, evidence] = await Promise.all([
+    client.from('dispute_notes').select('id, dispute_id, author_id, body').in('dispute_id', disputeIds).order('id'),
+    client.from('dispute_evidence').select('dispute_id, path').in('dispute_id', disputeIds).order('created_at'),
+  ])
+  if (notes.error || evidence.error) throw new Error('تعذّر تحميل النزاع')
+  const files = evidence.data.map((e) => e.path as string)
+  const links = files.length ? await client.storage.from('dispute-evidence').createSignedUrls(files, 3600) : null
+
   return {
     ...r,
+    booking: booking.data as Booking | null,
+    disputes: (disputes.data as Dispute[]).map((d) => ({
+      ...d,
+      notes: notes.data.filter((n) => n.dispute_id === d.id) as { id: number; author_id: string; body: string }[],
+      evidence: evidence.data.flatMap((e) => {
+        const url = e.dispute_id === d.id ? links?.data?.find((l) => l.path === e.path)?.signedUrl : null
+        return url ? [url] : []
+      }),
+    })),
     profession: profession.data?.name_ar as string | undefined,
     subcategory: subcategory.data?.name_ar as string | undefined,
     place: [governorate.data?.name_ar, area.data?.name_ar].filter(Boolean).join('، '),

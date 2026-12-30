@@ -61,3 +61,34 @@ export async function requestPhotoAction(_: State, data: FormData): Promise<Stat
   const { client, uid } = await session()
   return done(await requests.addRequestPhoto(client, uid, text(data, 'request'), data.get('photo')), 'تم رفع الصورة.')
 }
+
+export async function stepAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.advanceRequest(client, text(data, 'id'), text(data, 'step'), data.get('date')), 'تم.')
+}
+
+export async function disputeAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.openDispute(client, text(data, 'id'), Object.fromEntries(data)), 'فُتح النزاع.')
+}
+
+export async function noteAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.addDisputeNote(client, text(data, 'dispute'), text(data, 'note')), 'أُضيف الرد.')
+}
+
+export async function withdrawDisputeAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.withdrawDispute(client, text(data, 'dispute')), 'سُحب النزاع.')
+}
+
+export async function evidenceAction(_: State, data: FormData): Promise<State> {
+  const { client, uid } = await session()
+  return done(await requests.addEvidence(client, uid, text(data, 'request'), data.get('photo')), 'أُضيف الدليل.')
+}
+
+export async function complaintAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  const result = await requests.fileComplaint(client, text(data, 'target'), Object.fromEntries(data))
+  return result.error ? { error: result.error } : { ok: 'وصل بلاغك وستراجعه الإدارة.' }
+}

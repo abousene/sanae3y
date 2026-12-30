@@ -65,7 +65,7 @@ export default async function Requests() {
                 <Link href={`/requests/${q.request_id}`} className="block rounded-2xl border border-brand-100 bg-white p-4 hover:shadow-md">
                   <span className="block font-semibold">{q.service_requests.title}</span>
                   <span className="block">{Number(q.price)} ج.م</span>
-                  <Badge tone={q.status === 'accepted' ? 'success' : 'info'}>{quoteStatuses[q.status]}</Badge>
+                  <Badge tone={q.status === 'accepted' ? 'success' : 'info'}>{quoteStatuses[q.status]}</Badge> <Badge>{statusNames[q.service_requests.status]}</Badge>
                 </Link>
               </li>
             ))}

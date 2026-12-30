@@ -9,6 +9,12 @@ import { navLinks } from './links'
 export function Header() {
   const path = usePathname()
   const [open, setOpen] = useState(false)
+  const [signedIn, setSignedIn] = useState(false)
+
+  // كوكي الجلسة لا يقرؤها المتصفح، فنسأل الخادم عن وجودها
+  useEffect(() => {
+    fetch('/api/session', { cache: 'no-store' }).then((r) => r.json()).then((s) => setSignedIn(s.signedIn === true), () => {})
+  }, [path])
 
   useEffect(() => setOpen(false), [path])
   useEffect(() => {
@@ -38,8 +44,17 @@ export function Header() {
         </Link>
         <nav aria-label="التنقل الرئيسي" className="hidden gap-1 lg:flex">{links}</nav>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Link href="/login" className="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">دخول</Link>
-          <Link href="/register" className="rounded-xl bg-accent-400 px-3 py-2 text-sm font-semibold hover:bg-accent-500 sm:text-base">حساب جديد</Link>
+          {signedIn ? (
+            <>
+              <Link href="/requests" className="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">الطلبات</Link>
+              <Link href="/account" className="rounded-xl bg-accent-400 px-3 py-2 text-sm font-semibold hover:bg-accent-500 sm:text-base">حسابي</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className="rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">دخول</Link>
+              <Link href="/register" className="rounded-xl bg-accent-400 px-3 py-2 text-sm font-semibold hover:bg-accent-500 sm:text-base">حساب جديد</Link>
+            </>
+          )}
           <button type="button" className="size-11 rounded-lg text-2xl lg:hidden" aria-label="القائمة" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)}>
             <span aria-hidden="true">{open ? '✕' : '☰'}</span>
           </button>
