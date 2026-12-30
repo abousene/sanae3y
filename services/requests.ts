@@ -16,6 +16,8 @@ const messages: [string, string][] = [
   ['reason_required', 'اكتب سبب الإلغاء.'],
   ['one_open_dispute', 'يوجد نزاع مفتوح على هذا الطلب.'],
   ['one_open_complaint', 'بلاغك السابق ما زال قيد المراجعة.'],
+  ['blocked', 'المراسلة محظورة بينك وبين هذا المستخدم.'],
+  ['too_fast', 'رسائل كثيرة. انتظر قليلًا ثم أعد المحاولة.'],
   ['past_date', 'التاريخ لا يمكن أن يكون في الماضي.'],
   ['bad_transition', 'لا يمكن تنفيذ ذلك في الحالة الحالية للطلب.'],
   ['changed', 'عدّل الصنايعي عرضه. راجع العرض الجديد ثم اقبله.'],
@@ -25,7 +27,7 @@ const messages: [string, string][] = [
   ['invalid', 'راجع البيانات المدخلة.'],
   ['check constraint', 'راجع البيانات المدخلة وأطوالها.'],
 ]
-const fail = (message: string): Result => ({ error: messages.find(([code]) => message.includes(code))?.[1] ?? 'تعذّر تنفيذ العملية.' })
+export const fail = (message: string): Result => ({ error: messages.find(([code]) => message.includes(code))?.[1] ?? 'تعذّر تنفيذ العملية.' })
 
 export async function createRequest(client: SupabaseClient, input: Input): Promise<Result & { id?: string }> {
   const title = str(input.title)
@@ -97,7 +99,7 @@ export async function fileComplaint(client: SupabaseClient, target: string, inpu
 }
 
 /** `folder` هو الطلب أو النزاع، والمسار {المستخدم}/{folder}/ملف */
-async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: string): Promise<Result> {
+export async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: 'add_request_photo' | 'add_dispute_evidence' | 'send_message'): Promise<Result> {
   if (!isUuid(folder)) return badId
   if (!(file instanceof File) || !file.size) return { error: 'اختر صورة.' }
   if (file.size > MAX_IMAGE_BYTES) return { error: 'الصورة أكبر من المسموح.' }
@@ -107,7 +109,8 @@ async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: stri
   const storage = client.storage.from(bucket)
   const uploaded = await storage.upload(path, bytes, { contentType: 'image/jpeg' })
   if (uploaded.error) return { error: 'تعذّر رفع الصورة (الحد 4 صور).' }
-  const { error } = await client.rpc(fn, fn === 'add_request_photo' ? { p_id: folder, p_path: path } : { p_dispute: folder, p_path: path })
+  const key = { add_request_photo: { p_id: folder, p_path: path }, add_dispute_evidence: { p_dispute: folder, p_path: path }, send_message: { p_conversation: folder, p_image: path } }
+  const { error } = await client.rpc(fn, key[fn])
   if (error) {
     await storage.remove([path])
     return fail(error.message)
