@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, withdrawAction } from '@/app/actions/requests'
+import { Execution } from '@/components/execution'
 import { ActionForm } from '@/components/action-form'
 import { PhotoForm } from '@/components/photo-form'
 import { Alert, Badge, EmptyState, PageHeader, Section } from '@/components/ui/display'
@@ -111,19 +112,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
               </ul>
             )}
           </Section>
-          {['draft', 'published', 'offers', 'selected'].includes(r.status) && (
-            <Section title="إلغاء الطلب">
-              <details>
-                <summary className="min-h-11 cursor-pointer py-2 font-semibold text-danger">أريد إلغاء الطلب</summary>
-                <ActionForm action={cancelAction} submit="تأكيد الإلغاء">
-                  <input type="hidden" name="id" value={r.id} />
-                  <Input label="سبب الإلغاء (اختياري)" name="reason" maxLength={300} />
-                </ActionForm>
-              </details>
-            </Section>
-          )}
         </>
       )}
+
+      <Execution r={r} uid={user.id} />
 
       {!owner && (
         <Section title="عرضي">
