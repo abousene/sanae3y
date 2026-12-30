@@ -43,7 +43,7 @@ export function SearchFilters({ filters: f, professions, governorates, areas, su
           <option value="">كل المهن</option>
           {professions.map((p) => <option key={p.slug} value={p.slug}>{p.name}</option>)}
         </Select>
-        <Select label="التخصص" name="subcategory" key={profession} defaultValue={f.subcategory ?? ''} disabled={!profession}>
+        <Select label="التخصص" name="subcategory" key={`s-${profession}`} defaultValue={f.subcategory ?? ''} disabled={!profession}>
           <option value="">كل التخصصات</option>
           {subcategories.filter((s) => s.profession === profession).map((s) => <option key={s.id} value={s.id}>{s.name_ar}</option>)}
         </Select>
@@ -51,7 +51,7 @@ export function SearchFilters({ filters: f, professions, governorates, areas, su
           <option value="">كل المحافظات</option>
           {governorates.map((g) => <option key={g.id} value={g.slug}>{g.name_ar}</option>)}
         </Select>
-        <Select label="المنطقة" name="area" key={governorate} defaultValue={f.area ?? ''} disabled={!governorateId}>
+        <Select label="المنطقة" name="area" key={`a-${governorate}`} defaultValue={f.area ?? ''} disabled={!governorateId}>
           <option value="">كل المناطق</option>
           {areas.filter((a) => a.governorate_id === governorateId).map((a) => <option key={a.id} value={a.id}>{a.name_ar}</option>)}
         </Select>
