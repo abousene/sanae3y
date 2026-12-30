@@ -18,8 +18,12 @@ export function Header() {
       fetch('/api/session', { cache: 'no-store' }).then((r) => r.json()).then(setSession, () => {})
     }
     load()
-    const timer = setInterval(load, 30_000)
-    return () => clearInterval(timer)
+    const timer = setInterval(load, 15_000)
+    document.addEventListener('visibilitychange', load)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', load)
+    }
   }, [path])
 
   useEffect(() => setOpen(false), [path])
