@@ -23,6 +23,9 @@ export default async function Account() {
   return (
     <>
       <PageHeader title="حسابي" />
+      <Section title={me.artisan ? 'الطلبات والعروض' : 'طلباتي'}>
+        <ButtonLink href="/requests">{me.artisan ? 'طلبات العملاء وعروضي' : 'طلبات الخدمة'}</ButtonLink>
+      </Section>
       {me.artisan && (
         <Section title="ملفي المهني">
           <p className="mb-3 text-muted">أضف نبذتك وخدماتك وصور أعمالك، ثم انشر الملف ليراه العملاء.</p>

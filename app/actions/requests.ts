@@ -1,0 +1,63 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { webClient } from '@/lib/supabase/server'
+import * as requests from '@/services/requests'
+import type { State } from './auth'
+
+async function session() {
+  const client = await webClient()
+  const { data: { user } } = await client.auth.getUser()
+  if (!user) redirect('/login')
+  return { client, uid: user.id }
+}
+
+function done(result: { error?: string }, ok: string): State {
+  if (result.error) return { error: result.error }
+  revalidatePath('/requests', 'layout')
+  return { ok }
+}
+const text = (data: FormData, key: string) => String(data.get(key) ?? '')
+
+export async function createRequestAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  const result = await requests.createRequest(client, Object.fromEntries(data))
+  if (!result.id) return { error: result.error }
+  redirect(`/requests/${result.id}`)
+}
+
+export async function publishAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.publishRequest(client, text(data, 'id')), 'نُشر الطلب.')
+}
+
+export async function cancelAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.cancelRequest(client, text(data, 'id'), text(data, 'reason')), 'أُلغي الطلب.')
+}
+
+export async function quoteAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.submitQuotation(client, text(data, 'request'), Object.fromEntries(data)), 'تم إرسال العرض.')
+}
+
+export async function withdrawAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.withdrawQuotation(client, text(data, 'id')), 'سُحب العرض.')
+}
+
+export async function acceptAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.acceptQuotation(client, text(data, 'id'), text(data, 'seen')), 'تم قبول العرض.')
+}
+
+export async function rejectAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  return done(await requests.rejectQuotation(client, text(data, 'id')), 'رُفض العرض.')
+}
+
+export async function requestPhotoAction(_: State, data: FormData): Promise<State> {
+  const { client, uid } = await session()
+  return done(await requests.addRequestPhoto(client, uid, text(data, 'request'), data.get('photo')), 'تم رفع الصورة.')
+}
