@@ -20,3 +20,6 @@ create function storage.foldername(n text) returns text[] language sql immutable
   $$ select (string_to_array(n, '/'))[1:array_length(string_to_array(n, '/'), 1) - 1] $$;
 grant usage on schema storage to anon, authenticated;
 grant select, insert, delete on storage.objects to anon, authenticated;
+
+create schema extensions;
+grant usage on schema extensions to anon, authenticated;

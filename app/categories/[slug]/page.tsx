@@ -1,9 +1,8 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { ArtisanCard } from '@/components/artisan-card'
 import { ButtonLink } from '@/components/ui/button'
 import { Badge, EmptyState, PageHeader, Section } from '@/components/ui/display'
-import { mediaUrl } from '@/lib/media'
 import { findProfession } from '@/lib/professions'
 import { webClient } from '@/lib/supabase/server'
 import { listByProfession } from '@/services/artisan'
@@ -40,16 +39,8 @@ export default async function ProfessionPage({ params }: Props) {
           <ul className="grid gap-3 md:grid-cols-2">
             {artisans.map((a) => (
               <li key={a.user_id}>
-                <Link href={`/artisans/${a.user_id}`} className="flex h-full items-center gap-3 rounded-2xl border border-brand-100 bg-white p-4 hover:shadow-md">
-                  {a.avatar_path
-                    ? <img src={mediaUrl(a.avatar_path)} alt="" loading="lazy" className="size-16 shrink-0 rounded-full object-cover" />
-                    : <span aria-hidden="true" className="text-4xl">{p.icon}</span>}
-                  <span>
-                    <span className="block text-lg font-semibold">{a.full_name}</span>
-                    <span className="block text-muted">{[a.governorate, a.area_name].filter(Boolean).join('، ')}</span>
-                    {a.available_now && <Badge tone="success">متاح الآن</Badge>}
-                  </span>
-                </Link>
+                <ArtisanCard id={a.user_id} name={a.full_name} avatar={a.avatar_path} icon={p.icon} available={a.available_now}
+                  place={[a.governorate, a.area_name].filter(Boolean).join('، ')} />
               </li>
             ))}
           </ul>

@@ -52,3 +52,13 @@ export async function deletePhotoAction(data: FormData) {
   await artisan.deletePhoto(client, uid, String(data.get('id')))
   revalidatePath('/account/artisan')
 }
+
+export async function coverageAction(_: State, data: FormData): Promise<State> {
+  const { client, uid } = await session()
+  return done(await artisan.saveCoverage(client, uid, { areas: data.getAll('areas'), governorates: data.getAll('governorates') }), 'تم حفظ المناطق.')
+}
+
+export async function locationAction(_: State, data: FormData): Promise<State> {
+  const { client, uid } = await session()
+  return done(await artisan.saveLocation(client, uid, Object.fromEntries(data)), data.has('remove') ? 'تم حذف الموقع.' : 'تم حفظ الموقع.')
+}

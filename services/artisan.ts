@@ -29,6 +29,16 @@ export async function getArtisan(client: SupabaseClient, id: string) {
   if (profile.error || profession.error || chosen.error || services.error || portfolio.error) throw new Error('تعذّر تحميل الملف')
   if (!profile.data) return null
   const subcategoryIds: number[] = chosen.data.map((r) => r.subcategory_id)
+  const [areaIds, extraIds] = await Promise.all([
+    client.from('artisan_areas').select('area_id').eq('artisan_id', id),
+    client.from('artisan_governorates').select('governorate_id').eq('artisan_id', id),
+  ])
+  if (areaIds.error || extraIds.error) throw new Error('تعذّر تحميل الملف')
+  const [areas, extra] = await Promise.all([
+    client.from('areas').select('id, name_ar').in('id', areaIds.data.map((r) => r.area_id)).order('name_ar'),
+    client.from('governorates').select('id, name_ar').in('id', extraIds.data.map((r) => r.governorate_id)).order('id'),
+  ])
+  if (areas.error || extra.error) throw new Error('تعذّر تحميل الملف')
   const [subcategories, governorate] = await Promise.all([
     client.from('profession_subcategories').select('id, name_ar').in('id', subcategoryIds).order('sort_order'),
     client.from('governorates').select('name_ar').eq('id', profile.data.governorate_id ?? 0).maybeSingle(),
@@ -40,6 +50,9 @@ export async function getArtisan(client: SupabaseClient, id: string) {
     governorate: (governorate.data?.name_ar ?? null) as string | null,
     profession: profession.data,
     subcategories: subcategories.data,
+    governorate_id: profile.data.governorate_id as number | null,
+    areas: areas.data,
+    extra_governorates: extra.data,
     services: services.data.map((s) => ({ ...s, price_type: s.price_type as PriceType, price: s.price === null ? null : Number(s.price) })),
     portfolio: portfolio.data,
   }
@@ -156,4 +169,35 @@ export async function deletePhoto(client: SupabaseClient, uid: string, id: strin
   if (!isUuid(id)) return
   const { data } = await client.from('portfolio_items').delete().eq('id', id).eq('artisan_id', uid).select('image_path')
   if (data?.length) await client.storage.from(BUCKET).remove(data.map((r) => r.image_path))
+}
+
+/** يستبدل مناطق الخدمة والمحافظات الإضافية. */
+export async function saveCoverage(client: SupabaseClient, uid: string, input: Input): Promise<Result> {
+  const ids = (v: unknown) => [...new Set(list(v).map(Number))]
+  const areas = ids(input.areas)
+  const governorates = ids(input.governorates)
+  if ([...areas, ...governorates].some((n) => !Number.isInteger(n) || n < 1) || areas.length > 60) return failed
+  for (const [table, column, values] of [['artisan_areas', 'area_id', areas], ['artisan_governorates', 'governorate_id', governorates]] as const) {
+    const removed = await client.from(table).delete().eq('artisan_id', uid)
+    if (removed.error) return failed
+    if (values.length) {
+      const added = await client.from(table).insert(values.map((v) => ({ artisan_id: uid, [column]: v })))
+      if (added.error) return failed
+    }
+  }
+  return {}
+}
+
+export async function saveLocation(client: SupabaseClient, uid: string, input: Input): Promise<Result> {
+  if (input.remove) {
+    const { error } = await client.from('artisan_locations').delete().eq('artisan_id', uid)
+    return error ? failed : {}
+  }
+  const lat = Number(input.lat)
+  const lng = Number(input.lng)
+  const radius = Number(input.radius)
+  if (!(lat >= 21 && lat <= 32 && lng >= 24 && lng <= 37)) return { error: 'الموقع خارج مصر.' }
+  if (!(Number.isInteger(radius) && radius >= 1 && radius <= 200)) return { error: 'المسافة من 1 إلى 200 كم.' }
+  const { error } = await client.rpc('set_my_location', { p_lat: lat, p_lng: lng, p_radius: radius })
+  return error ? failed : {}
 }
