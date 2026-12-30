@@ -55,6 +55,7 @@ export default async function ArtisanSettings() {
         <Alert tone={me.is_published ? 'success' : 'warning'}>{me.is_published ? 'ملفك منشور ويراه الزوار.' : 'ملفك غير منشور، ولا يراه غيرك.'}</Alert>
         <div className="mt-4 flex flex-wrap gap-3">
           <ButtonLink href={`/artisans/${user.id}`} variant="outline">معاينة الملف</ButtonLink>
+          <ButtonLink href="/account/artisan/verification" variant="outline">توثيق الحساب</ButtonLink>
           <ButtonLink href="/account" variant="outline">رجوع لحسابي</ButtonLink>
         </div>
       </Section>

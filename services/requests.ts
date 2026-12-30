@@ -18,6 +18,8 @@ const messages: [string, string][] = [
   ['one_open_complaint', 'بلاغك السابق ما زال قيد المراجعة.'],
   ['blocked', 'المراسلة محظورة بينك وبين هذا المستخدم.'],
   ['too_fast', 'رسائل كثيرة. انتظر قليلًا ثم أعد المحاولة.'],
+  ['review_locked', 'لا يمكن تعديل التقييم بعد رد الصنايعي أو مرور 7 أيام.'],
+  ['documents_required', 'ارفع صورة وجه البطاقة وظهرها أولًا.'],
   ['past_date', 'التاريخ لا يمكن أن يكون في الماضي.'],
   ['bad_transition', 'لا يمكن تنفيذ ذلك في الحالة الحالية للطلب.'],
   ['changed', 'عدّل الصنايعي عرضه. راجع العرض الجديد ثم اقبله.'],
@@ -99,7 +101,7 @@ export async function fileComplaint(client: SupabaseClient, target: string, inpu
 }
 
 /** `folder` هو الطلب أو النزاع، والمسار {المستخدم}/{folder}/ملف */
-export async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: 'add_request_photo' | 'add_dispute_evidence' | 'send_message'): Promise<Result> {
+export async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: 'add_request_photo' | 'add_dispute_evidence' | 'send_message' | 'add_verification_document', extra: Record<string, string> = {}): Promise<Result> {
   if (!isUuid(folder)) return badId
   if (!(file instanceof File) || !file.size) return { error: 'اختر صورة.' }
   if (file.size > MAX_IMAGE_BYTES) return { error: 'الصورة أكبر من المسموح.' }
@@ -109,7 +111,7 @@ export async function addPrivatePhoto(client: SupabaseClient, uid: string, folde
   const storage = client.storage.from(bucket)
   const uploaded = await storage.upload(path, bytes, { contentType: 'image/jpeg' })
   if (uploaded.error) return { error: 'تعذّر رفع الصورة (الحد 4 صور).' }
-  const key = { add_request_photo: { p_id: folder, p_path: path }, add_dispute_evidence: { p_dispute: folder, p_path: path }, send_message: { p_conversation: folder, p_image: path } }
+  const key = { add_request_photo: { p_id: folder, p_path: path }, add_dispute_evidence: { p_dispute: folder, p_path: path }, send_message: { p_conversation: folder, p_image: path }, add_verification_document: { p_id: folder, p_path: path, ...extra } }
   const { error } = await client.rpc(fn, key[fn])
   if (error) {
     await storage.remove([path])

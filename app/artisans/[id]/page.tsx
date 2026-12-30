@@ -2,6 +2,10 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { startChatAction } from '@/app/actions/chat'
+import { favoriteAction } from '@/app/actions/reviews'
+import { Reviews } from '@/components/reviews'
+import { ratingText } from '@/lib/reviews'
+import { listReviews } from '@/services/reviews'
 import { complaintAction } from '@/app/actions/requests'
 import { ActionForm } from '@/components/action-form'
 import { Select, Textarea } from '@/components/ui/field'
@@ -29,6 +33,10 @@ export default async function ArtisanPage({ params }: Props) {
   const supabase = await webClient()
   const viewer = (await supabase.auth.getUser()).data.user?.id
   const viewerRole = viewer ? (await supabase.from('profiles').select('role').eq('id', viewer).maybeSingle()).data?.role : null
+  const reviews = await listReviews(supabase, a.user_id)
+  const saved = viewerRole === 'customer'
+    ? Boolean((await supabase.from('favorites').select('artisan_id').eq('artisan_id', a.user_id).maybeSingle()).data)
+    : false
   const place = [a.governorate, a.area_name].filter(Boolean).join('، ')
 
   return (
@@ -38,12 +46,22 @@ export default async function ArtisanPage({ params }: Props) {
         {!a.is_published && <div className="mb-4"><Alert tone="warning">معاينة: الملف غير منشور بعد.</Alert></div>}
         {a.avatar_path && <img src={mediaUrl(a.avatar_path)} alt={`صورة ${a.full_name}`} className="mb-4 size-28 rounded-full object-cover" />}
         <p className="flex flex-wrap gap-2">
+          {a.is_verified && <Badge tone="success">✓ موثق</Badge>}
+          <Badge>{ratingText(a.rating_avg, a.rating_count)}</Badge>
           {a.available_now && <Badge tone="success">متاح الآن</Badge>}
           {a.emergency && <Badge tone="warning">يستقبل الطوارئ</Badge>}
           {!a.accepts_requests && <Badge tone="danger">لا يستقبل طلبات حاليًا</Badge>}
           {a.experience_years !== null && <Badge>سنوات الخبرة: {a.experience_years}</Badge>}
         </p>
         {a.bio && <p className="mt-4 max-w-2xl whitespace-pre-line">{a.bio}</p>}
+        {viewerRole === 'customer' && a.is_published && (
+          <div className="mt-4 max-w-md">
+            <ActionForm key={String(saved)} action={favoriteAction} submit={saved ? 'إزالة من المفضلة' : '♡ حفظ في المفضلة'}>
+              <input type="hidden" name="artisan" value={a.user_id} />
+              <input type="hidden" name="on" value={saved ? '0' : '1'} />
+            </ActionForm>
+          </div>
+        )}
       </Section>
       {a.subcategories.length > 0 && (
         <Section title="التخصصات">
@@ -94,6 +112,7 @@ export default async function ArtisanPage({ params }: Props) {
           )}
         </div>
       </Section>
+      <Reviews reviews={reviews} artisan={a.user_id} viewer={viewer} />
       {a.is_published && viewer && viewer !== a.user_id && (
         <Section>
           <details>

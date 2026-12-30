@@ -27,6 +27,7 @@ export default async function Account() {
         <ButtonLink href="/requests">{me.artisan ? 'طلبات العملاء وعروضي' : 'طلبات الخدمة'}</ButtonLink>
         <p className="mt-3 flex flex-wrap gap-3">
           <ButtonLink variant="outline" href="/messages">الرسائل</ButtonLink>
+          {!me.artisan && <ButtonLink variant="outline" href="/favorites">المفضلة</ButtonLink>}
           <ButtonLink variant="outline" href="/notifications">الإشعارات وإعداداتها</ButtonLink>
         </p>
       </Section>

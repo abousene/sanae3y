@@ -10,7 +10,7 @@ const list = (v: unknown) => (Array.isArray(v) ? v : v === undefined ? [] : [v])
 const flag = (v: unknown) => v === true || v === 'on' || v === 'true'
 const failed: Result = { error: 'تعذّر الحفظ. حاول مرة أخرى.' }
 
-const columns = 'user_id, primary_profession_id, area_name, bio, experience_years, accepts_requests, available_now, emergency, work_days, work_from, work_to, is_published, avatar_path'
+const columns = 'user_id, primary_profession_id, area_name, bio, experience_years, accepts_requests, available_now, emergency, work_days, work_from, work_to, is_published, avatar_path, rating_avg, rating_count, is_verified'
 
 /** ملف صنايعي كما تسمح به RLS: المنشور للجميع، وغير المنشور لصاحبه فقط. */
 export async function getArtisan(client: SupabaseClient, id: string) {
