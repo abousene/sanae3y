@@ -184,7 +184,7 @@ async function requests(artisan) {
   ok(await seen(p.getByRole('link', { name: /وصلك عرض سعر/ })), 'notification listed')
   await audit(p, 'notifications')
   await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).click()
-  ok(await seen(p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached' }).then(() => p.getByRole('heading', { name: 'الإشعارات', exact: true }))), 'marked read')
+  ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
   await p.getByLabel('الرسائل الجديدة').uncheck()
   await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
   await p.reload({ waitUntil: 'networkidle' })
