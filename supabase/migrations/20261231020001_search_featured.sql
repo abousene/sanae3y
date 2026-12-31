@@ -5,7 +5,7 @@ $$ select coalesce((select featured from private.plan_of(p_artisan)), false) $$;
 revoke execute on function private.is_featured(uuid) from public;
 grant execute on function private.is_featured(uuid) to anon, authenticated;
 
-drop function public.search_artisans(text,integer,text,integer,double precision,double precision,integer,integer,numeric,boolean,boolean,boolean,text,integer);
+drop function public.search_artisans(text,integer,text,integer,double precision,double precision,integer,integer,numeric,boolean,boolean,boolean,text,integer,numeric,boolean);
 
 create function public.search_artisans(
   p_profession text default null,
