@@ -11,7 +11,8 @@ import { ActionForm } from '@/components/action-form'
 import { Select, Textarea } from '@/components/ui/field'
 import { complaintReasons } from '@/lib/requests'
 import { ButtonLink } from '@/components/ui/button'
-import { Alert, Badge, PageHeader, Section } from '@/components/ui/display'
+import { Alert, Badge, Section } from '@/components/ui/display'
+import { Avatar } from '@/components/avatar'
 import { mediaUrl } from '@/lib/media'
 import { priceText, weekDays } from '@/lib/profile'
 import { webClient } from '@/lib/supabase/server'
@@ -41,28 +42,46 @@ export default async function ArtisanPage({ params }: Props) {
 
   return (
     <>
-      <PageHeader title={a.full_name} lead={[a.profession?.name_ar, place].filter(Boolean).join(' — ')} />
-      <Section>
-        {!a.is_published && <div className="mb-4"><Alert tone="warning">معاينة: الملف غير منشور بعد.</Alert></div>}
-        {a.avatar_path && <img src={mediaUrl(a.avatar_path)} alt={`صورة ${a.full_name}`} className="mb-4 size-28 rounded-full object-cover" />}
-        <p className="flex flex-wrap gap-2">
-          {a.is_verified && <Badge tone="success">✓ موثق</Badge>}
-          <Badge>{ratingText(a.rating_avg, a.rating_count)}</Badge>
-          {a.available_now && <Badge tone="success">متاح الآن</Badge>}
-          {a.emergency && <Badge tone="warning">يستقبل الطوارئ</Badge>}
-          {!a.accepts_requests && <Badge tone="danger">لا يستقبل طلبات حاليًا</Badge>}
-          {a.experience_years !== null && <Badge>سنوات الخبرة: {a.experience_years}</Badge>}
-        </p>
-        {a.bio && <p className="mt-4 max-w-2xl whitespace-pre-line">{a.bio}</p>}
-        {viewerRole === 'customer' && a.is_published && (
-          <div className="mt-4 max-w-md">
-            <ActionForm key={String(saved)} action={favoriteAction} submit={saved ? 'إزالة من المفضلة' : '♡ حفظ في المفضلة'}>
-              <input type="hidden" name="artisan" value={a.user_id} />
-              <input type="hidden" name="on" value={saved ? '0' : '1'} />
-            </ActionForm>
+      <div className="h-24 bg-brand-700" />
+      <div className="mx-auto -mt-16 max-w-2xl px-4">
+        <div className="rounded-3xl border border-brand-100 bg-white p-5 text-center shadow-sm">
+          <div className="-mt-16 flex justify-center">
+            <Avatar path={a.avatar_path} name={a.full_name} alt={`صورة ${a.full_name}`} className="size-28 text-4xl" />
           </div>
-        )}
-      </Section>
+          <h1 className="mt-3 text-2xl font-extrabold">{a.full_name}</h1>
+          <p className="text-muted">{[a.profession?.name_ar, place].filter(Boolean).join(' — ')}</p>
+          {!a.is_published && <div className="mt-3"><Alert tone="warning">معاينة: الملف غير منشور بعد.</Alert></div>}
+          <p className="mt-3 flex flex-wrap justify-center gap-2">
+            {a.is_verified && <Badge tone="success">✓ موثق</Badge>}
+            {a.available_now && <Badge tone="success">متاح الآن</Badge>}
+            {a.emergency && <Badge tone="warning">يستقبل الطوارئ</Badge>}
+            {!a.accepts_requests && <Badge tone="danger">لا يستقبل طلبات حاليًا</Badge>}
+          </p>
+          <ul className="mt-4 grid grid-cols-3 divide-x divide-x-reverse divide-brand-100 rounded-2xl bg-sand py-3 text-sm">
+            <li><span className="block font-extrabold">{ratingText(a.rating_avg, a.rating_count)}</span><span className="text-muted">التقييم</span></li>
+            <li><span className="block font-extrabold">{a.experience_years ?? '—'}</span><span className="text-muted">سنوات الخبرة</span></li>
+            <li><span className="block font-extrabold">{a.portfolio.length}</span><span className="text-muted">صور أعمال</span></li>
+          </ul>
+          <div className="mx-auto mt-4 flex max-w-md flex-col gap-3">
+            {a.is_published && a.accepts_requests && <ButtonLink variant="accent" href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink>}
+            {!viewer && <ButtonLink variant="outline" href="/login">سجل الدخول لمراسلته</ButtonLink>}
+            {viewerRole === 'customer' && a.is_published && (
+              <>
+                <ActionForm action={startChatAction} submit="مراسلة داخل الموقع"><input type="hidden" name="user" value={a.user_id} /></ActionForm>
+                <ActionForm key={String(saved)} action={favoriteAction} submit={saved ? 'إزالة من المفضلة' : '♡ حفظ في المفضلة'}>
+                  <input type="hidden" name="artisan" value={a.user_id} />
+                  <input type="hidden" name="on" value={saved ? '0' : '1'} />
+                </ActionForm>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      {a.bio && (
+        <Section title="نبذة">
+          <p className="max-w-2xl whitespace-pre-line rounded-2xl border border-brand-100 bg-white p-4">{a.bio}</p>
+        </Section>
+      )}
       {a.subcategories.length > 0 && (
         <Section title="التخصصات">
           <ul className="flex flex-wrap gap-2">{a.subcategories.map((s) => <li key={s.id}><Badge>{s.name_ar}</Badge></li>)}</ul>
@@ -102,14 +121,9 @@ export default async function ArtisanPage({ params }: Props) {
         </Section>
       )}
       <Section title="مواعيد العمل">
-        <p>{a.work_days.length ? [...a.work_days].sort().map((d) => weekDays[d]).join('، ') : 'لم تُحدد الأيام'}</p>
-        {a.work_from && a.work_to && <p>من <bdi dir="ltr">{a.work_from.slice(0, 5)}</bdi> إلى <bdi dir="ltr">{a.work_to.slice(0, 5)}</bdi></p>}
-        {a.is_published && a.accepts_requests && <div className="mt-4"><ButtonLink href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink></div>}
-        <div className="mt-4 max-w-md">
-          {!viewer && <ButtonLink variant="outline" href="/login">سجل الدخول لمراسلته</ButtonLink>}
-          {viewerRole === 'customer' && a.is_published && (
-            <ActionForm action={startChatAction} submit="مراسلة داخل الموقع"><input type="hidden" name="user" value={a.user_id} /></ActionForm>
-          )}
+        <div className="max-w-2xl rounded-2xl border border-brand-100 bg-white p-4">
+          <p>{a.work_days.length ? [...a.work_days].sort().map((d) => weekDays[d]).join('، ') : 'لم تُحدد الأيام'}</p>
+          {a.work_from && a.work_to && <p>من <bdi dir="ltr">{a.work_from.slice(0, 5)}</bdi> إلى <bdi dir="ltr">{a.work_to.slice(0, 5)}</bdi></p>}
         </div>
       </Section>
       <Reviews reviews={reviews} artisan={a.user_id} viewer={viewer} />

@@ -21,7 +21,7 @@ export function ActionForm({ action, submit, children }: { action: (state: State
       {children}
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       {state.ok && <Alert tone="success">{state.ok}</Alert>}
-      <Button type="submit" disabled={pending} className="w-full">{pending ? 'لحظة…' : submit}</Button>
+      <Button type="submit" busy={pending} className="w-full">{pending ? 'لحظة…' : submit}</Button>
     </form>
   )
 }

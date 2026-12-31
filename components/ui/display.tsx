@@ -21,9 +21,9 @@ export function PageHeader({ title, lead }: { title: string; lead?: string }) {
   )
 }
 
-export function Section({ title, children }: { title?: string; children: ReactNode }) {
+export function Section({ id, title, children }: { id?: string; title?: string; children: ReactNode }) {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8">
+    <section id={id} className="mx-auto max-w-6xl scroll-mt-32 px-4 py-8">
       {title && <h2 className="mb-4 text-2xl font-extrabold">{title}</h2>}
       {children}
     </section>

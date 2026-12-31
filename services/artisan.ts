@@ -72,7 +72,7 @@ export async function listByProfession(client: SupabaseClient, professionId: num
 }
 
 export async function listLatest(client: SupabaseClient, limit: number) {
-  const artisans = await client.from('artisan_profiles').select('user_id, area_name, available_now, avatar_path, primary_profession_id')
+  const artisans = await client.from('artisan_profiles').select('user_id, area_name, available_now, avatar_path, primary_profession_id, rating_avg, rating_count, is_verified')
     .eq('is_published', true).order('created_at', { ascending: false }).limit(limit)
   if (artisans.error) throw new Error('تعذّر تحميل القائمة')
   const [names, governorates, professions] = await Promise.all([
@@ -87,6 +87,7 @@ export async function listLatest(client: SupabaseClient, limit: number) {
     return p && job ? [{
       user_id: a.user_id as string, full_name: p.full_name as string, avatar_path: a.avatar_path as string | null,
       available_now: a.available_now as boolean, icon: job.icon as string,
+      rating_avg: a.rating_avg as number | null, rating_count: a.rating_count as number, verified: a.is_verified as boolean,
       place: [job.name_ar, governorates.data.find((g) => g.id === p.governorate_id)?.name_ar, a.area_name].filter(Boolean).join('، '),
     }] : []
   })

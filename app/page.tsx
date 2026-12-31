@@ -15,9 +15,9 @@ import { searchArtisans, type SearchRow } from '@/services/search'
 
 const SHOWN = 6
 
-type Item = { user_id: string; full_name: string; avatar_path: string | null; icon: string; available_now: boolean; place: string; note?: string }
+type Item = { user_id: string; full_name: string; avatar_path: string | null; icon: string; available_now: boolean; place: string; note?: string; verified?: boolean }
 
-const fromSearch = (r: SearchRow): Item => ({ ...r, place: [r.profession, r.governorate, r.area_name].filter(Boolean).join('، '), note: ratingText(r.rating_avg, r.rating_count) })
+const fromSearch = (r: SearchRow): Item => ({ ...r, place: [r.profession, r.governorate, r.area_name].filter(Boolean).join('، '), note: ratingText(r.rating_avg, r.rating_count), verified: r.is_verified })
 
 // بيانات عامة حقيقية تُقرأ دون جلسة، فيراها الجميع بالشكل نفسه. القسم الفارغ لا يظهر.
 async function artisanSections() {
@@ -27,14 +27,14 @@ async function artisanSections() {
       searchArtisans(client, parseSearch({})),
       searchArtisans(client, parseSearch({ sort: 'rating' })),
       searchArtisans(client, parseSearch({ available: '1' })),
-      listLatest(client, SHOWN),
+      listLatest(client, SHOWN).then((list) => list.map((a) => ({ ...a, note: ratingText(a.rating_avg, a.rating_count) }))),
     ])
-    const sections: { title: string; ad?: boolean; items: Item[] }[] = [
+    const sections: { title: string; lead: string; more: string; ad?: boolean; items: Item[] }[] = [
       // الترويج المدفوع فقط: فارغ ما دامت الباقات مقفلة
-      { title: 'الصنايعية المميزون', ad: true, items: all.filter((r) => r.is_featured).map(fromSearch) },
-      { title: 'الأعلى تقييمًا', items: rated.filter((r) => r.rating_count > 0).map(fromSearch) },
-      { title: 'المتاحون الآن', items: available.map(fromSearch) },
-      { title: 'أحدث الملفات المهنية', items: latest },
+      { title: 'الصنايعية المميزون', lead: 'إعلانات مدفوعة', more: '/search', ad: true, items: all.filter((r) => r.is_featured).map(fromSearch) },
+      { title: 'الأعلى تقييمًا', lead: 'حسب تقييمات العملاء', more: '/search?sort=rating', items: rated.filter((r) => r.rating_count > 0).map(fromSearch) },
+      { title: 'المتاحون الآن', lead: 'جاهزون لاستقبال طلبك', more: '/search?available=1', items: available.map(fromSearch) },
+      { title: 'أحدث الملفات المهنية', lead: 'انضموا مؤخرًا', more: '/search', items: latest },
     ]
     return sections.filter((s) => s.items.length > 0)
   } catch (e) {
@@ -68,19 +68,28 @@ export default async function Home() {
         <ProfessionGrid items={professions.slice(0, 8)} />
         <div className="mt-4"><ButtonLink href="/categories" variant="outline">كل المهن</ButtonLink></div>
       </Section>
-      {sections.map(({ title, ad, items }) => (
-        <Section key={title} title={title}>
-          <ul className="grid gap-3 md:grid-cols-2">
+      {sections.map(({ title, lead, more, ad, items }) => (
+        <section key={title} className="mx-auto max-w-6xl px-4 py-6">
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-extrabold">{title}</h2>
+              <p className="text-sm text-muted">{lead}</p>
+            </div>
+            <Link href={more} aria-label={`عرض الكل: ${title}`} className="min-h-11 shrink-0 content-center rounded-full bg-brand-50 px-4 text-sm font-bold text-brand-700">عرض الكل</Link>
+          </div>
+          {/* على الهاتف تُمرَّر البطاقات أفقيًا */}
+          <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:grid md:grid-cols-2 md:px-0 lg:grid-cols-3">
             {items.slice(0, SHOWN).map((a) => (
-              <li key={a.user_id}>
+              <li key={a.user_id} className={`shrink-0 snap-start md:w-auto ${items.length > 1 ? 'w-[85%]' : 'w-full'}`}>
                 <ArtisanCard id={a.user_id} name={a.full_name} avatar={a.avatar_path} icon={a.icon} available={a.available_now} place={a.place}>
                   {ad && <Badge tone="warning">إعلان</Badge>}
-                  {a.note && <span className="block">{a.note}</span>}
+                  {a.note && <span className="block text-sm font-semibold">{a.note}</span>}
+                  {a.verified && <Badge tone="success">✓ موثق</Badge>}
                 </ArtisanCard>
               </li>
             ))}
           </ul>
-        </Section>
+        </section>
       ))}
       <Section title="كيف تعمل المنصة؟"><Cards items={steps} /></Section>
       <Section title="مميزات للعملاء"><Cards items={forCustomers} /></Section>

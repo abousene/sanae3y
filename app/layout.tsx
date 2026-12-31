@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { BottomNav } from '@/components/layout/bottom-nav'
 import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
+import { NavProgress } from '@/components/nav-progress'
 import { Pwa } from '@/components/pwa'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="ar" dir="rtl" className={cairo.variable}>
       <body className="flex min-h-dvh flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] font-sans md:pb-0">
         <a href="#main" className="sr-only focus:not-sr-only focus:p-3">تخطَّ إلى المحتوى</a>
+        <NavProgress />
         <Header />
         <Pwa />
         <main id="main" className="flex-1">{children}</main>

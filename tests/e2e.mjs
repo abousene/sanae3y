@@ -437,6 +437,18 @@ async function professional(page) {
   ok((await visitor.page.getByRole('heading', { name: 'الأعلى تقييمًا' }).count()) === 0, 'no top rated without reviews')
   ok((await visitor.page.getByRole('heading', { name: 'انضم إلى صنايعي' }).count()) === 1, 'visitor sees join')
   await audit(visitor.page, 'home with artisans')
+  await visitor.page.getByRole('heading', { name: 'أحدث الملفات المهنية' }).scrollIntoViewIfNeeded()
+  console.log(`SHOT:cards:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+  // الضغط على رابط يُظهر شريط التحميل حتى تصل الصفحة
+  await visitor.page.route('**/how-it-works**', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.continue().catch(() => {})
+  })
+  await visitor.page.getByRole('contentinfo').getByRole('link', { name: 'كيف تعمل' }).click()
+  ok(await seen(visitor.page.getByRole('progressbar')), 'progress on tap')
+  await visitor.page.waitForURL('**/how-it-works')
+  ok(await visitor.page.getByRole('progressbar').waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'progress ends')
+  await visitor.page.unroute('**/how-it-works**')
   const own = await page.context().newPage()
   await own.goto(base)
   ok((await own.getByRole('heading', { name: 'انضم إلى صنايعي' }).count()) === 0, 'signed in: no join card')
@@ -513,12 +525,17 @@ async function accounts() {
   await professional(page)
   await page.goto(base + '/account', { waitUntil: 'networkidle' })
 
+  const openPanel = (name) => page.locator('summary', { hasText: name }).click()
+  await audit(page, 'account menu')
+  console.log(`SHOT:account:${(await page.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+  await openPanel('بياناتي')
   await page.getByLabel('الاسم', { exact: true }).fill('اسم معدل')
   await page.getByRole('button', { name: 'حفظ البيانات' }).click()
   ok(await seen(page.getByText('تم الحفظ')), 'profile saved')
   await page.reload()
   ok((await page.getByLabel('الاسم', { exact: true }).inputValue()) === 'اسم معدل', 'name persisted')
 
+  await openPanel('كلمة المرور')
   await page.getByLabel('كلمة المرور الحالية').fill('wrong-password')
   await page.getByLabel('كلمة المرور الجديدة').fill('new-password-456')
   await page.getByLabel('تأكيد الجديدة').fill('new-password-456')
@@ -528,9 +545,11 @@ async function accounts() {
   await page.getByRole('button', { name: 'تغيير كلمة المرور' }).click()
   ok(await seen(page.getByText('تم تغيير كلمة المرور')), 'password changed')
 
+  await openPanel('الخصوصية وحذف الحساب')
   await page.getByRole('button', { name: 'اطلب حذف حسابي' }).click()
   ok(await seen(page.getByText('سُجّل طلب حذف')), 'deletion request')
 
+  await openPanel('تسجيل الخروج والأجهزة')
   await page.getByRole('button', { name: 'الخروج من كل الأجهزة' }).click()
   await page.waitForURL('**/login')
   await signIn(page, '01012345678', 'password-123')

@@ -4,9 +4,11 @@ import { captionAction, coverageAction, deletePhotoAction, deleteServiceAction, 
 import { ActionForm } from '@/components/action-form'
 import { LocationForm } from '@/components/coverage'
 import { PhotoForm } from '@/components/photo-form'
-import { Button, ButtonLink } from '@/components/ui/button'
-import { Alert, PageHeader, Section } from '@/components/ui/display'
+import { Avatar } from '@/components/avatar'
+import { ButtonLink } from '@/components/ui/button'
+import { Alert, Section } from '@/components/ui/display'
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/field'
+import { SubmitButton } from '@/components/ui/submit'
 import { mediaUrl } from '@/lib/media'
 import { MAX_SERVICES, priceText, priceTypes, weekDays, type PriceType } from '@/lib/profile'
 import { webClient } from '@/lib/supabase/server'
@@ -49,25 +51,59 @@ export default async function ArtisanSettings() {
   const served = new Set(me.areas.map((a) => a.id))
   const extra = new Set(me.extra_governorates.map((g) => g.id))
 
+  const steps = [
+    { ok: Boolean(me.avatar_path), href: '#photo', todo: 'أضف صورتك الشخصية' },
+    { ok: Boolean(me.bio), href: '#details', todo: 'اكتب نبذة عنك' },
+    { ok: served.size > 0, href: '#areas', todo: 'حدد المناطق التي تخدمها' },
+    { ok: me.services.length > 0, href: '#services', todo: 'أضف خدمة وسعرها' },
+    { ok: me.portfolio.length > 0, href: '#work', todo: 'أضف صورة من أعمالك' },
+    { ok: me.is_published, href: '#details', todo: 'انشر ملفك' },
+  ]
+  const done = steps.filter((x) => x.ok).length
+
   return (
     <>
-      <PageHeader title="الملف المهني" lead={me.profession?.name_ar} />
-      <Section>
+      <div className="bg-brand-700 text-white">
+        <div className="mx-auto flex max-w-2xl items-center gap-4 px-4 py-6">
+          <Avatar path={me.avatar_path} name={me.full_name} className="size-20 text-3xl" />
+          <div>
+            <h1 className="text-2xl font-extrabold">الملف المهني</h1>
+            <p className="text-brand-100">{me.profession?.name_ar}</p>
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto max-w-2xl space-y-3 px-4 pt-4">
         <Alert tone={me.is_published ? 'success' : 'warning'}>{me.is_published ? 'ملفك منشور ويراه الزوار.' : 'ملفك غير منشور، ولا يراه غيرك.'}</Alert>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <ButtonLink href={`/artisans/${user.id}`} variant="outline">معاينة الملف</ButtonLink>
-          <ButtonLink href="/account/artisan/verification" variant="outline">توثيق الحساب</ButtonLink>
-          <ButtonLink href="/account/artisan/plan" variant="outline">باقتي</ButtonLink>
+        {done < steps.length && (
+          <div className="rounded-2xl border border-brand-100 bg-white p-4">
+            <p className="font-extrabold">اكتمال ملفك: {done} من {steps.length}</p>
+            <div aria-hidden="true" className="my-2 h-2 rounded-full bg-brand-100"><div className="h-full rounded-full bg-accent-400" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+            <ul>
+              {steps.filter((x) => !x.ok).map((x) => <li key={x.todo}><a href={x.href} className="flex min-h-11 items-center font-semibold text-brand-700">+ {x.todo}</a></li>)}
+            </ul>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <ButtonLink href={`/artisans/${user.id}`}>معاينة الملف</ButtonLink>
           <ButtonLink href="/account" variant="outline">رجوع لحسابي</ButtonLink>
         </div>
-      </Section>
+      </div>
+      <nav aria-label="أقسام الملف" className="sticky top-16 z-10 mt-4 border-y border-brand-100 bg-white">
+        <ul tabIndex={0} className="mx-auto flex max-w-2xl gap-2 overflow-x-auto px-4 py-2 text-sm font-bold">
+          {[['#photo', 'الصورة'], ['#details', 'البيانات'], ['#areas', 'المناطق'], ['#services', 'الخدمات'], ['#work', 'المعرض']].map(([href, label]) => (
+            <li key={href}><a href={href} className="flex min-h-11 items-center whitespace-nowrap rounded-full bg-brand-50 px-4 text-brand-700">{label}</a></li>
+          ))}
+        </ul>
+      </nav>
 
-      <Section title="الصورة الشخصية">
-        {me.avatar_path && <img src={mediaUrl(me.avatar_path)} alt="صورتك الحالية" className="mb-3 size-28 rounded-full object-cover" />}
+      <Section id="photo" title="الصورة الشخصية">
+        {me.avatar_path
+          ? <img src={mediaUrl(me.avatar_path)} alt="صورتك الحالية" className="mb-3 size-28 rounded-full object-cover shadow" />
+          : <p className="mb-3 max-w-md font-semibold">صورتك تظهر للعملاء بجانب اسمك في الصفحة الرئيسية والبحث.</p>}
         <PhotoForm kind="avatar" label="اختر صورة شخصية" submit="رفع الصورة الشخصية" />
       </Section>
 
-      <Section title="بيانات المهنة">
+      <Section id="details" title="بيانات المهنة">
         <ActionForm action={detailsAction} submit="حفظ الملف المهني">
           <Textarea label="نبذة عنك" name="bio" defaultValue={me.bio ?? ''} maxLength={1000} />
           <Input label="سنوات الخبرة" name="experience_years" type="number" inputMode="numeric" min="0" max="60" defaultValue={me.experience_years ?? ''} />
@@ -93,7 +129,7 @@ export default async function ArtisanSettings() {
         </ActionForm>
       </Section>
 
-      <Section title="مناطق الخدمة">
+      <Section id="areas" title="مناطق الخدمة">
         <ActionForm action={coverageAction} submit="حفظ المناطق">
           <fieldset>
             <legend className="font-semibold">المناطق داخل محافظتك</legend>
@@ -116,7 +152,7 @@ export default async function ArtisanSettings() {
         <LocationForm saved={Boolean(location.data)} radius={location.data?.radius_km ?? 20} />
       </Section>
 
-      <Section title={`خدماتي (${me.services.length} من ${MAX_SERVICES})`}>
+      <Section id="services" title={`خدماتي (${me.services.length} من ${MAX_SERVICES})`}>
         <ul className="mb-6 max-w-md space-y-3">
           {me.services.map((s) => (
             <li key={s.id} className="rounded-2xl border border-brand-100 bg-white p-4">
@@ -128,7 +164,7 @@ export default async function ArtisanSettings() {
               </details>
               <form action={deleteServiceAction}>
                 <input type="hidden" name="id" value={s.id} />
-                <Button type="submit" variant="outline">حذف الخدمة</Button>
+                <SubmitButton variant="outline">حذف الخدمة</SubmitButton>
               </form>
             </li>
           ))}
@@ -137,7 +173,7 @@ export default async function ArtisanSettings() {
         <ActionForm key={me.services.length} action={serviceAction} submit="إضافة الخدمة"><ServiceFields /></ActionForm>
       </Section>
 
-      <Section title={`معرض أعمالي (${me.portfolio.length} من ${plan.data?.photo_limit ?? 12})`}>
+      <Section id="work" title={`معرض أعمالي (${me.portfolio.length} من ${plan.data?.photo_limit ?? 12})`}>
         <ul className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {me.portfolio.map((item, i) => (
             <li key={item.id} className="space-y-3 rounded-2xl border border-brand-100 bg-white p-3">
@@ -149,7 +185,7 @@ export default async function ArtisanSettings() {
               </ActionForm>
               <form action={deletePhotoAction}>
                 <input type="hidden" name="id" value={item.id} />
-                <Button type="submit" variant="outline" className="w-full">حذف الصورة</Button>
+                <SubmitButton variant="outline" className="w-full">حذف الصورة</SubmitButton>
               </form>
             </li>
           ))}
