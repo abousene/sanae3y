@@ -442,7 +442,7 @@ async function professional(page) {
   // الضغط على رابط يُظهر شريط التحميل حتى تصل الصفحة
   await visitor.page.route('**/how-it-works**', async (route) => {
     await new Promise((r) => setTimeout(r, 1500))
-    await route.continue()
+    await route.continue().catch(() => {})
   })
   await visitor.page.getByRole('contentinfo').getByRole('link', { name: 'كيف تعمل' }).click()
   ok(await seen(visitor.page.getByRole('progressbar')), 'progress on tap')
