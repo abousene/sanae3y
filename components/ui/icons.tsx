@@ -1,0 +1,28 @@
+// أيقونات خطية صغيرة، تأخذ لون النص.
+const paths = {
+  home: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5',
+  grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.6-6 8-6s8 2 8 6',
+  chat: 'M4 5h16v11H9l-5 4z',
+  bell: 'M6 16V10a6 6 0 1112 0v6l2 2H4zM10 21h4',
+  list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  heart: 'M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0112 6a4.5 4.5 0 019 2.5c0 3.500-2 6.500-9 11.500z',
+  briefcase: 'M4 8h16v12H4zM9 8V5h6v3M4 13h16',
+  shield: 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5',
+  star: 'M12 3l2.700 5.600 6 .8-4.400 4.200 1.100 6L12 16.700 6.600 19.600l1.100-6L3.300 9.400l6-.8z',
+  lock: 'M6 11h12v10H6zM8.500 11V7.500a3.500 3.500 0 017 0V11',
+  device: 'M7 3h10v18H7zM11 18h2',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  chevron: 'M15 5l-7 7 7 7',
+}
+
+export type IconName = keyof typeof paths
+
+export function Icon({ name, className = 'size-6' }: { name: IconName; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      <path d={paths[name]} />
+    </svg>
+  )
+}

@@ -30,3 +30,42 @@ body {
   outline: 3px solid var(--color-accent-500);
   outline-offset: 2px;
 }
+
+/* إحساس بالضغط على كل ما يُضغط */
+a, button, summary, label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+a, button, summary {
+  transition: transform 0.1s, filter 0.1s, background-color 0.15s, box-shadow 0.15s;
+}
+
+a:active, button:not(:disabled):active, summary:active {
+  transform: scale(0.96);
+  filter: brightness(0.92);
+}
+
+a[data-loading] {
+  animation: pressed 0.8s ease-in-out infinite alternate;
+}
+
+.nav-progress {
+  animation: slide 1s ease-in-out infinite;
+}
+
+@keyframes pressed {
+  to { opacity: 0.55; }
+}
+
+@keyframes slide {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-300%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a, button, summary { transition: none; }
+  a:active, button:active, summary:active { transform: none; }
+  a[data-loading], .nav-progress { animation: none; }
+  .nav-progress { width: 100%; }
+}

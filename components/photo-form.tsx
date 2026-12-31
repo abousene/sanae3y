@@ -66,7 +66,7 @@ export function PhotoForm({ kind, label, submit, request, doc }: Props) {
       {kind === 'work' && <Input label="وصف العمل (اختياري)" name="caption" maxLength={200} />}
       {error && <Alert tone="danger">{error}</Alert>}
       {state.ok && !error && <Alert tone="success">{state.ok}</Alert>}
-      <Button type="submit" disabled={busy || pending} className="w-full">{busy || pending ? 'جارٍ الرفع…' : submit}</Button>
+      <Button type="submit" busy={busy || pending} className="w-full">{busy || pending ? 'جارٍ الرفع…' : submit}</Button>
     </form>
   )
 }

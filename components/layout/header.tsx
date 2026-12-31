@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { Icon, type IconName } from '../ui/icons'
 import { navLinks } from './links'
 
 export function Header() {
@@ -56,8 +57,8 @@ export function Header() {
         <div className="flex items-center gap-1 sm:gap-2">
           {session.signedIn ? (
             <>
-              <Counter href="/messages" icon="💬" label="الرسائل" count={session.messages} />
-              <Counter href="/notifications" icon="🔔" label="الإشعارات" count={session.notifications} />
+              <Counter href="/messages" icon="chat" label="الرسائل" count={session.messages} />
+              <Counter href="/notifications" icon="bell" label="الإشعارات" count={session.notifications} />
               <Link href="/requests" className="hidden sm:block rounded-lg px-2 py-2 text-sm font-semibold text-brand-700 sm:text-base">الطلبات</Link>
               <Link href="/account" className="rounded-xl bg-accent-400 px-3 py-2 text-sm font-semibold hover:bg-accent-500 sm:text-base">حسابي</Link>
             </>
@@ -79,10 +80,10 @@ export function Header() {
   )
 }
 
-function Counter({ href, icon, label, count }: { href: string; icon: string; label: string; count: number }) {
+function Counter({ href, icon, label, count }: { href: string; icon: IconName; label: string; count: number }) {
   return (
     <Link href={href} aria-label={count ? `${label}: ${count} غير مقروءة` : label} className="relative flex size-11 items-center justify-center rounded-lg text-xl hover:bg-brand-50">
-      <span aria-hidden="true">{icon}</span>
+      <Icon name={icon} />
       {count > 0 && <span aria-hidden="true" className="absolute top-0 end-0 rounded-full bg-danger px-1.5 text-xs font-bold text-white">{count > 99 ? '99+' : count}</span>}
     </Link>
   )
