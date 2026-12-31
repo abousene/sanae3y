@@ -1,5 +1,5 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
-import { createHash } from 'node:crypto'
+import { createHmac } from 'node:crypto'
 import { findGovernorate } from '../lib/governorates'
 import { findProfession } from '../lib/professions'
 import { e164, isEmail, normalizePhone, passwordError, TERMS_VERSION } from '../lib/validation'
@@ -24,7 +24,8 @@ const messages: Record<string, string> = {
 const fail = (code: string | undefined, status = 400): Failure => ({ error: messages[code ?? ''] ?? 'تعذّر إتمام العملية. حاول مرة أخرى.', status })
 
 async function limited(client: SupabaseClient, action: string, ip: string, id: string) {
-  const key = createHash('sha256').update(`${action}|${ip}|${id}`).digest('hex')
+  // المفتاح السري يمنع حساب مفتاح شخص آخر واستدعاء العدّاد مباشرة لإيقاف دخوله
+  const key = createHmac('sha256', process.env.RATE_LIMIT_SECRET ?? '').update(`${action}|${ip}|${id}`).digest('hex')
   const { data, error } = await client.rpc('rate_limit_hit', { p_key: key })
   return Boolean(error) || data !== true
 }
