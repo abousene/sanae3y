@@ -24,3 +24,8 @@ enabled = true
 account_sid = "AC00000000000000000000000000000000"
 message_service_sid = "MG00000000000000000000000000000000"
 auth_token = "placeholder"
+
+# المصادقة الثنائية للإدارة
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
