@@ -12,6 +12,9 @@ const flag = (v: unknown) => v === true || v === 'on' || v === 'true'
 const date = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : null)
 
 const messages: [string, string][] = [
+  ['quote_limit', 'وصلت لحد العروض الشهري في باقتك.'],
+  ['price_missing', 'حدد سعر كل باقة مفعّلة أولًا.'],
+  ['duplicate_payment', 'رقم العملية مسجل من قبل.'],
   ['limit_reached', 'وصلت للحد الأقصى. أغلق طلبًا مفتوحًا أو احذف صورة أولًا.'],
   ['reason_required', 'اكتب سبب الإلغاء.'],
   ['one_open_dispute', 'يوجد نزاع مفتوح على هذا الطلب.'],

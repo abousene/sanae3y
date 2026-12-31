@@ -65,3 +65,32 @@ export async function moderateReviewAction(_: State, data: FormData): Promise<St
 export async function setAdminAction(_: State, data: FormData): Promise<State> {
   return done(await admin.command(await session(), 'admin_set_admin', { p_phone: text(data, 'phone'), p_role: text(data, 'role'), p_active: text(data, 'active') === '1' }), 'حُفظ.')
 }
+
+const amount = (data: FormData, key: string) => (text(data, key).trim() === '' ? null : Number(text(data, key)))
+
+export async function savePlanAction(_: State, data: FormData): Promise<State> {
+  return done(await admin.command(await session(), 'admin_save_plan', {
+    p_code: text(data, 'code').trim(), p_name: text(data, 'name'), p_price_month: amount(data, 'price_month'), p_price_year: amount(data, 'price_year'),
+    p_photo_limit: amount(data, 'photo_limit'), p_quote_limit: amount(data, 'quote_limit'),
+    p_featured: data.has('featured'), p_active: data.has('active'),
+  }), 'حُفظت الباقة.')
+}
+
+export async function billingAction(_: State, data: FormData): Promise<State> {
+  return done(await admin.command(await session(), 'admin_set_billing', { p_enabled: text(data, 'enabled') === '1' }))
+}
+
+export async function grantSubscriptionAction(_: State, data: FormData): Promise<State> {
+  return done(await admin.command(await session(), 'admin_grant_subscription', {
+    p_phone: text(data, 'phone'), p_plan: text(data, 'plan'), p_period: text(data, 'period'), p_amount: amount(data, 'amount') ?? 0,
+    p_method: text(data, 'method') || null, p_reference: text(data, 'reference').trim() || null,
+  }), 'سُجّل الاشتراك.')
+}
+
+export async function cancelSubscriptionAction(_: State, data: FormData): Promise<State> {
+  return done(await admin.command(await session(), 'admin_cancel_subscription', { p_id: text(data, 'id'), p_reason: text(data, 'reason') }))
+}
+
+export async function refundAction(_: State, data: FormData): Promise<State> {
+  return done(await admin.command(await session(), 'admin_refund_payment', { p_id: text(data, 'id'), p_reason: text(data, 'reason') }))
+}

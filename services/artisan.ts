@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import { BUCKET } from '../lib/media'
-import { isCleanJpeg, isPriceType, isUuid, MAX_IMAGE_BYTES, MAX_PHOTOS, MAX_SERVICES, takesPrice, type PriceType } from '../lib/profile'
+import { isCleanJpeg, isPriceType, isUuid, MAX_IMAGE_BYTES, MAX_SERVICES, takesPrice, type PriceType } from '../lib/profile'
 
 type Result = { error?: string; status?: number }
 type Input = Record<string, unknown>
@@ -146,7 +146,7 @@ export async function addPhoto(client: SupabaseClient, uid: string, kind: 'avata
   const saved = await client.from('portfolio_items').insert({ artisan_id: uid, image_path: path, caption: caption || null })
   if (saved.error) {
     await storage.remove([path])
-    return saved.error.message.includes('limit_reached') ? { error: `الحد الأقصى ${MAX_PHOTOS} صورة.` } : failed
+    return saved.error.message.includes('limit_reached') ? { error: 'وصلت للحد الأقصى من الصور في باقتك.' } : failed
   }
   return {}
 }

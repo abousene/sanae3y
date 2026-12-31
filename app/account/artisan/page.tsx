@@ -8,7 +8,7 @@ import { Button, ButtonLink } from '@/components/ui/button'
 import { Alert, PageHeader, Section } from '@/components/ui/display'
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/field'
 import { mediaUrl } from '@/lib/media'
-import { MAX_PHOTOS, MAX_SERVICES, priceText, priceTypes, weekDays, type PriceType } from '@/lib/profile'
+import { MAX_SERVICES, priceText, priceTypes, weekDays, type PriceType } from '@/lib/profile'
 import { webClient } from '@/lib/supabase/server'
 import { getArtisan } from '@/services/artisan'
 import { listAreas } from '@/services/search'
@@ -45,6 +45,7 @@ export default async function ArtisanSettings() {
     supabase.from('artisan_locations').select('radius_km').eq('artisan_id', user.id).maybeSingle(),
   ])
   if (location.error) throw new Error('تعذّر تحميل الموقع')
+  const plan = await supabase.rpc('my_plan')
   const served = new Set(me.areas.map((a) => a.id))
   const extra = new Set(me.extra_governorates.map((g) => g.id))
 
@@ -56,6 +57,7 @@ export default async function ArtisanSettings() {
         <div className="mt-4 flex flex-wrap gap-3">
           <ButtonLink href={`/artisans/${user.id}`} variant="outline">معاينة الملف</ButtonLink>
           <ButtonLink href="/account/artisan/verification" variant="outline">توثيق الحساب</ButtonLink>
+          <ButtonLink href="/account/artisan/plan" variant="outline">باقتي</ButtonLink>
           <ButtonLink href="/account" variant="outline">رجوع لحسابي</ButtonLink>
         </div>
       </Section>
@@ -135,7 +137,7 @@ export default async function ArtisanSettings() {
         <ActionForm key={me.services.length} action={serviceAction} submit="إضافة الخدمة"><ServiceFields /></ActionForm>
       </Section>
 
-      <Section title={`معرض أعمالي (${me.portfolio.length} من ${MAX_PHOTOS})`}>
+      <Section title={`معرض أعمالي (${me.portfolio.length} من ${plan.data?.photo_limit ?? 12})`}>
         <ul className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {me.portfolio.map((item, i) => (
             <li key={item.id} className="space-y-3 rounded-2xl border border-brand-100 bg-white p-3">

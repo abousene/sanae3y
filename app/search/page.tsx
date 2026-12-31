@@ -54,6 +54,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<P
               <li key={r.user_id}>
                 <ArtisanCard id={r.user_id} name={r.full_name} avatar={r.avatar_path} icon={r.icon} available={r.available_now}
                   place={[r.profession, r.governorate, r.area_name].filter(Boolean).join('، ')}>
+                  {r.is_featured && <Badge tone="warning">إعلان</Badge>}
                   <span className="block">{ratingText(r.rating_avg, r.rating_count)}</span>
                   {r.is_verified && <Badge tone="success">✓ موثق</Badge>}
                   {r.experience_years !== null && <span className="block">سنوات الخبرة: {r.experience_years}</span>}
