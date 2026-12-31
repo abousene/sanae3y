@@ -7,7 +7,7 @@ export type SearchRow = {
   user_id: string; full_name: string; governorate: string | null; area_name: string | null; profession: string; icon: string
   experience_years: number | null; available_now: boolean; emergency: boolean; accepts_requests: boolean
   avatar_path: string | null; min_price: number | null; distance_km: number | null; in_radius: boolean | null; total: number
-  rating_avg: number | null; rating_count: number; is_verified: boolean
+  rating_avg: number | null; rating_count: number; is_verified: boolean; is_featured: boolean
 }
 
 export async function searchArtisans(client: SupabaseClient, f: Filters): Promise<SearchRow[]> {

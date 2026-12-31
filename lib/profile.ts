@@ -13,7 +13,6 @@ export function priceText(type: PriceType, price: number | null) {
 export const weekDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
 
 export const MAX_IMAGE_BYTES = 600 * 1024
-export const MAX_PHOTOS = 12
 export const MAX_SERVICES = 20
 
 /** JPEG فقط وبلا بيانات EXIF (قد تحمل موقع التصوير). */

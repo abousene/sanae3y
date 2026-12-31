@@ -5,6 +5,7 @@ export const sections = [
   ['/admin/disputes', 'النزاعات', 'disputes.manage'],
   ['/admin/moderation', 'البلاغات', 'complaints.manage'],
   ['/admin/requests', 'الطلبات', 'users.read'],
+  ['/admin/billing', 'الاشتراكات', 'subscriptions.manage'],
   ['/admin/analytics', 'التقارير', 'reports.read'],
   ['/admin/admins', 'المشرفون', 'admins.manage'],
   ['/admin/logs', 'سجل الإجراءات', 'logs.read'],
