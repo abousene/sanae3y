@@ -11,6 +11,7 @@ do $$
 declare f text;
 begin
   assert (select count(*) from public.my_admin()) = 0, 'customer is not admin';
+  perform public.expect_error('select public.prepare_admin_mfa()');
   foreach f in array array['select public.admin_stats()', 'select * from public.admin_users_list()',
     'select * from public.admin_verifications()', 'select * from public.admin_disputes()', 'select * from public.admin_complaints()',
     'select * from public.admin_reported_reviews()', 'select * from public.admin_requests()', 'select * from public.admin_logs()',
@@ -26,10 +27,14 @@ set request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","aal":"a
 do $$
 begin
   assert (select role_code from public.my_admin()) = 'admin', 'role visible before mfa';
+  perform public.prepare_admin_mfa();
   perform public.expect_error('select public.admin_stats()');
   perform public.expect_error('select * from public.admin_users_list()');
 end $$;
 
+reset role;
+do $$ begin assert (select email from auth.users where id = '00000000-0000-0000-0000-00000000000c') like '%@sanae3y.invalid', 'admin mfa account name'; end $$;
+set role authenticated;
 set request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000000c","aal":"aal2"}';
 do $$
 declare s jsonb := public.admin_stats(); r jsonb;

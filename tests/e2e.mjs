@@ -265,6 +265,7 @@ async function requests(artisan) {
   ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
   await p.getByLabel('الرسائل الجديدة').uncheck()
   await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
+  await p.waitForLoadState('networkidle')
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 

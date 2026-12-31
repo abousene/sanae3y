@@ -25,6 +25,16 @@ language sql stable security definer set search_path = '' as $$
   where a.user_id = (select auth.uid()) and a.is_active;
 $$;
 
+-- خدمة المصادقة تحتاج بريدًا لاسم الحساب داخل تطبيق المصادقة، وحساباتنا بالهاتف فقط.
+-- يُضاف للمشرف وحده عنوان شكلي لا يستقبل رسائل.
+create function public.prepare_admin_mfa() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.my_admin()) then raise exception 'not_allowed'; end if;
+  update auth.users set email = coalesce(nullif(phone, ''), id::text) || '@sanae3y.invalid'
+  where id = (select auth.uid()) and coalesce(email, '') = '';
+end $$;
+
 create function public.admin_stats() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -258,7 +268,7 @@ do $$
 declare f text;
 begin
   foreach f in array array[
-    'my_admin()', 'admin_stats()', 'admin_users_list(text,integer)', 'admin_set_user_status(uuid,boolean,text)',
+    'my_admin()', 'prepare_admin_mfa()', 'admin_stats()', 'admin_users_list(text,integer)', 'admin_set_user_status(uuid,boolean,text)',
     'admin_verifications()', 'admin_purge_documents(uuid)', 'admin_disputes()', 'admin_complaints()',
     'admin_set_complaint(uuid,text)', 'admin_reported_reviews()', 'admin_requests(text,integer)', 'admin_logs(integer)',
     'admin_report(date,date,text,text)', 'admin_list_admins()', 'admin_set_admin(text,text,boolean)'
