@@ -6,6 +6,7 @@ import { Button, ButtonLink } from '@/components/ui/button'
 import { Alert, PageHeader, Section } from '@/components/ui/display'
 import { Input, Select } from '@/components/ui/field'
 import { webClient } from '@/lib/supabase/server'
+import { myAdmin } from '@/services/admin'
 import { getMe } from '@/services/auth'
 
 export const metadata: Metadata = { title: 'حسابي', robots: { index: false } }
@@ -23,6 +24,7 @@ export default async function Account() {
   return (
     <>
       <PageHeader title="حسابي" />
+      {(await myAdmin(supabase)) && <Section title="الإدارة"><ButtonLink href="/admin">لوحة الإدارة</ButtonLink></Section>}
       <Section title={me.artisan ? 'الطلبات والعروض' : 'طلباتي'}>
         <ButtonLink href="/requests">{me.artisan ? 'طلبات العملاء وعروضي' : 'طلبات الخدمة'}</ButtonLink>
         <p className="mt-3 flex flex-wrap gap-3">

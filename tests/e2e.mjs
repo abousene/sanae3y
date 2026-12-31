@@ -1,6 +1,7 @@
 // اختبار متصفح على ناتج البناء الحقيقي (next start).
 import AxeBuilder from '@axe-core/playwright'
-import { spawn } from 'node:child_process'
+import { execSync, spawn } from 'node:child_process'
+import { createHmac } from 'node:crypto'
 import { chromium } from 'playwright'
 
 const base = 'http://localhost:3000'
@@ -55,6 +56,76 @@ const audit = async (page, name) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()
   ok(violations.length === 0, `a11y ${name}: ${violations.map((v) => `${v.id}(${v.nodes[0].target})`)}`)
   ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `${name} overflow`)
+}
+
+// رمز TOTP كما يولده تطبيق المصادقة
+function totp(secret) {
+  let bits = ''
+  for (const ch of secret.replace(/=/g, '')) bits += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(ch).toString(2).padStart(5, '0')
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)))
+  const h = createHmac('sha1', key).update(counter).digest()
+  const o = h[h.length - 1] & 15
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0')
+}
+
+// لوحة الإدارة: أول مدير يُضاف من قاعدة البيانات مباشرة كما في الإنتاج
+async function adminPanel(p) {
+  ok((await p.goto(base + '/admin')).status() === 404, 'non-admin gets 404')
+  ok((await p.goto(base + '/admin/mfa')).status() === 404, 'non-admin no mfa page')
+  execSync(`docker exec supabase_db_sanae3y psql -v ON_ERROR_STOP=1 -U postgres -c "insert into public.admin_users (user_id, role_code) select user_id, 'super_admin' from public.profile_private where phone = '01112345678'"`)
+  await p.goto(base + '/account', { waitUntil: 'networkidle' })
+  await p.getByRole('link', { name: 'لوحة الإدارة' }).click()
+  await p.waitForURL('**/admin/mfa')
+  await p.goto(base + '/admin/users')
+  ok(p.url().endsWith('/admin/mfa'), 'mfa required')
+  await p.getByRole('button', { name: 'ابدأ الإعداد' }).click()
+  const secret = await p.getByTestId('secret').textContent()
+  await audit(p, 'mfa')
+  await p.getByLabel('رمز من تطبيق المصادقة').fill(totp(secret))
+  await p.getByRole('button', { name: 'تأكيد الرمز' }).click()
+  await p.waitForURL('**/admin')
+  ok(await seen(p.getByText('دورك: مدير عام')), 'dashboard')
+  await audit(p, 'admin home')
+
+  await p.goto(base + '/admin/verifications', { waitUntil: 'networkidle' })
+  ok(await seen(p.getByText('محمد أحمد علي حسن')), 'pending verification')
+  const doc = await p.getByRole('img', { name: 'وجه البطاقة' }).getAttribute('src')
+  ok(doc.includes('token=') && (await fetch(doc)).status === 200, 'admin sees identity via signed url')
+  await audit(p, 'admin verifications')
+  await p.getByLabel('القرار').selectOption('verified')
+  await p.getByRole('button', { name: 'حفظ القرار' }).click()
+  ok(await seen(p.getByText('لا طلبات بانتظار المراجعة')), 'verification approved')
+  ok((await fetch(doc, { cache: 'no-store' })).status !== 200, 'identity file deleted')
+  await p.goto(base + '/search?verified=1')
+  ok(await seen(p.getByText('★ 4.0 (1)')), 'verified artisan in filter')
+
+  await p.goto(base + '/admin/moderation', { waitUntil: 'networkidle' })
+  ok(await seen(p.getByText('الصور لا تخص هذا الصنايعي')), 'complaint listed')
+  await audit(p, 'admin moderation')
+  await p.getByLabel('الحالة').selectOption('resolved')
+  await p.getByRole('button', { name: 'تحديث البلاغ' }).click()
+  ok(await seen(p.getByText('لا بلاغات مفتوحة')), 'complaint resolved')
+
+  await p.goto(base + '/admin/users?q=01012345678', { waitUntil: 'networkidle' })
+  await p.getByText('إيقاف الحساب').click()
+  await p.getByLabel('السبب (يُسجل)').fill('اختبار إيقاف الحساب')
+  await p.getByRole('button', { name: 'تأكيد الإيقاف' }).click()
+  ok(await seen(p.getByText('موقوف', { exact: true })), 'user suspended')
+  await audit(p, 'admin users')
+  await p.getByText('إعادة التفعيل').click()
+  await p.getByLabel('السبب (يُسجل)').fill('انتهى الاختبار')
+  await p.getByRole('button', { name: 'تأكيد التفعيل' }).click()
+  ok(await p.getByText('موقوف', { exact: true }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'user reactivated')
+
+  for (const [path, text] of [['disputes', 'لا نزاعات مفتوحة'], ['requests', 'تسريب في الحمام'], ['analytics', 'نسبة الإتمام'], ['admins', 'إضافة أو تعديل مشرف'], ['logs', 'verification_verified']]) {
+    await p.goto(`${base}/admin/${path}`, { waitUntil: 'networkidle' })
+    ok(await seen(p.getByText(text).first()), `admin ${path}`)
+    await audit(p, `admin ${path}`)
+  }
+  await p.goto(base + '/admin', { waitUntil: 'networkidle' })
+  console.log(`SHOT:admin:${(await p.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
 }
 
 // دورة الطلب كاملة: عميل ينشئ، صنايعي يعرض، عميل يقبل
@@ -194,6 +265,7 @@ async function requests(artisan) {
   ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
   await p.getByLabel('الرسائل الجديدة').uncheck()
   await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
+  await p.waitForLoadState('networkidle')
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 
@@ -417,6 +489,7 @@ async function accounts() {
   await customer.page.waitForURL('**/account')
   ok(await seen(customer.page.getByText('نوع الحساب: عميل')), 'customer registered')
   ok((await customer.page.getByLabel('المهنة الأساسية').count()) === 0, 'customer has no profession')
+  await adminPanel(customer.page)
   await customer.context.close()
 
   // API لتطبيقات الهاتف
