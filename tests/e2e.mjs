@@ -32,6 +32,7 @@ async function newPage() {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' })
   const page = await context.newPage()
   page.on('pageerror', (e) => fails.push(`JS: ${e.message}`))
+  page.on('console', (m) => m.text().includes('Content Security Policy') && fails.push(`CSP: ${m.text().slice(0, 200)}`))
   return { context, page }
 }
 
@@ -602,6 +603,7 @@ try {
   ok(!(await page.getByRole('dialog').isVisible()), 'modal closes')
 
   const headers = (await fetch(base)).headers
+  ok(headers.get('content-security-policy')?.includes("frame-ancestors 'none'"), 'csp header')
   ok(headers.get('x-frame-options') === 'DENY' && headers.get('x-content-type-options') === 'nosniff', 'security headers')
   ok((await (await fetch(base + '/api/v1/professions')).json()).data.length === 24, 'api professions')
   ok((await (await fetch(base + '/api/v1/governorates')).json()).data.length === 27, 'api governorates')

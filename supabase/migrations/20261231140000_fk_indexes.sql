@@ -1,0 +1,25 @@
+-- المرحلة 11: فهارس للمفاتيح الأجنبية، لتبقى الاستعلامات وحذف الحسابات سريعة مع نمو البيانات
+create index on public.admin_activity_logs (admin_id);
+create index on public.admin_users (role_code);
+create index on public.blocks (blocked_id);
+create index on public.conversations (request_id);
+create index on public.dispute_evidence (uploader_id);
+create index on public.dispute_notes (author_id);
+create index on public.disputes (opened_by);
+create index on public.favorites (artisan_id);
+create index on public.notifications (conversation_id);
+create index on public.notifications (request_id);
+create index on public.payments (artisan_id);
+create index on public.payments (recorded_by);
+create index on public.payments (subscription_id);
+create index on public.profiles (governorate_id);
+create index on public.request_events (actor_id);
+create index on public.review_reports (reporter_id);
+create index on public.service_requests (area_id);
+create index on public.service_requests (cancelled_by);
+create index on public.service_requests (governorate_id);
+create index on public.service_requests (profession_id);
+create index on public.service_requests (subcategory_id);
+create index on public.subscriptions (created_by);
+create index on public.subscriptions (plan_code);
+create index on public.verification_requests (reviewed_by);
