@@ -19,6 +19,13 @@ export async function listConversations(client: SupabaseClient, id?: string) {
   return data as Conversation[]
 }
 
+/** صور الصنايعية الشخصية المنشورة؛ من لا صورة له يظهر أول حرف من اسمه. */
+export async function avatarsFor(client: SupabaseClient, ids: string[]) {
+  if (!ids.length) return new Map<string, string>()
+  const { data } = await client.from('artisan_profiles').select('user_id, avatar_path').in('user_id', ids)
+  return new Map((data ?? []).flatMap((a) => (a.avatar_path ? [[a.user_id as string, a.avatar_path as string] as const] : [])))
+}
+
 /** أحدث 30 رسالة، أو التي قبل `before`. */
 export async function getChat(client: SupabaseClient, id: string, before?: number) {
   if (!isUuid(id)) return null

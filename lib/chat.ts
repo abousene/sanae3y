@@ -12,4 +12,19 @@ export const notificationCategories = {
   messages: 'الرسائل الجديدة', disputes: 'النزاعات', reviews: 'التقييمات والردود',
 } as const
 
+const inCairo = (iso: string | number, options: Intl.DateTimeFormatOptions) =>
+  new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', ...options })
+
+/** الساعة فقط، داخل فقاعة الرسالة. */
+export const clockTime = (iso: string) => inCairo(iso, { hour: 'numeric', minute: '2-digit' })
+
+/** «اليوم» أو «أمس» أو التاريخ، بتوقيت القاهرة. */
+export function dayLabel(iso: string) {
+  const day = (t: string | number) => inCairo(t, { dateStyle: 'long' })
+  const value = day(iso)
+  if (value === day(Date.now())) return 'اليوم'
+  if (value === day(Date.now() - 86_400_000)) return 'أمس'
+  return value
+}
+
 export const cairoTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })

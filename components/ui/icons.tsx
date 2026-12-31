@@ -15,6 +15,10 @@ const paths = {
   device: 'M7 3h10v18H7zM11 18h2',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
   chevron: 'M15 5l-7 7 7 7',
+  back: 'M9 5l7 7-7 7',
+  send: 'M20 4L4 11l7 2 2 7zM11 13l9-9',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01',
+  more: 'M12 5h.01M12 12h.01M12 19h.01',
 }
 
 export type IconName = keyof typeof paths
