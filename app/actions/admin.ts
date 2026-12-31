@@ -21,7 +21,10 @@ export async function enrollAction(_: Enrollment): Promise<Enrollment> {
   // محاولة إعداد سابقة لم تكتمل
   for (const f of factors.data?.all ?? []) if (f.status === 'unverified') await client.auth.mfa.unenroll({ factorId: f.id })
   const { data, error } = await client.auth.mfa.enroll({ factorType: 'totp', issuer: 'Sanae3y', friendlyName: 'sanae3y' })
-  if (error) return { error: 'تعذّر بدء الإعداد.' }
+  if (error) {
+    console.error('mfa enroll:', error.code, error.message)
+    return { error: 'تعذّر بدء الإعداد.' }
+  }
   return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret, uri: data.totp.uri }
 }
 
