@@ -71,6 +71,27 @@ export async function listByProfession(client: SupabaseClient, professionId: num
   })
 }
 
+export async function listLatest(client: SupabaseClient, limit: number) {
+  const artisans = await client.from('artisan_profiles').select('user_id, area_name, available_now, avatar_path, primary_profession_id')
+    .eq('is_published', true).order('created_at', { ascending: false }).limit(limit)
+  if (artisans.error) throw new Error('تعذّر تحميل القائمة')
+  const [names, governorates, professions] = await Promise.all([
+    client.from('profiles').select('id, full_name, governorate_id').in('id', artisans.data.map((a) => a.user_id)),
+    client.from('governorates').select('id, name_ar'),
+    client.from('professions').select('id, name_ar, icon'),
+  ])
+  if (names.error || governorates.error || professions.error) throw new Error('تعذّر تحميل القائمة')
+  return artisans.data.flatMap((a) => {
+    const p = names.data.find((n) => n.id === a.user_id)
+    const job = professions.data.find((x) => x.id === a.primary_profession_id)
+    return p && job ? [{
+      user_id: a.user_id as string, full_name: p.full_name as string, avatar_path: a.avatar_path as string | null,
+      available_now: a.available_now as boolean, icon: job.icon as string,
+      place: [job.name_ar, governorates.data.find((g) => g.id === p.governorate_id)?.name_ar, a.area_name].filter(Boolean).join('، '),
+    }] : []
+  })
+}
+
 export async function saveDetails(client: SupabaseClient, uid: string, input: Input): Promise<Result> {
   const bio = str(input.bio)
   const years = str(String(input.experience_years ?? ''))

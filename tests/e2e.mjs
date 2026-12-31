@@ -151,6 +151,9 @@ async function adminPanel(p) {
   await audit(p, 'admin billing with data')
   await p.goto(base + '/search?profession=plumber')
   ok(await seen(p.getByText('إعلان', { exact: true })), 'featured labelled as ad')
+  await p.goto(base)
+  ok(await seen(p.getByRole('heading', { name: 'الصنايعية المميزون' })), 'home featured when promoted')
+  ok(await seen(p.getByRole('heading', { name: 'الأعلى تقييمًا' })), 'home top rated')
 
   const a = await newPage()
   await signIn(a.page, '01012345678', 'new-password-456')
@@ -425,6 +428,19 @@ async function professional(page) {
   ok(stored.status === 200 && stored.headers.get('content-type') === 'image/jpeg', 'stored as jpeg')
   await audit(visitor.page, 'public profile')
   console.log(`SHOT:profile:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+
+  // الصفحة الرئيسية: بيانات حقيقية، ولا أقسام فارغة، ولا دعوة تسجيل لمن سجّل
+  await visitor.page.goto(base)
+  ok(await seen(visitor.page.getByRole('heading', { name: 'أحدث الملفات المهنية' })), 'home latest')
+  ok(await seen(visitor.page.getByRole('link', { name: /اسم الاختبار/ }).first()), 'home shows artisan')
+  ok((await visitor.page.getByRole('heading', { name: 'الصنايعية المميزون' }).count()) === 0, 'no featured without ads')
+  ok((await visitor.page.getByRole('heading', { name: 'الأعلى تقييمًا' }).count()) === 0, 'no top rated without reviews')
+  ok((await visitor.page.getByRole('heading', { name: 'انضم إلى صنايعي' }).count()) === 1, 'visitor sees join')
+  await audit(visitor.page, 'home with artisans')
+  const own = await page.context().newPage()
+  await own.goto(base)
+  ok((await own.getByRole('heading', { name: 'انضم إلى صنايعي' }).count()) === 0, 'signed in: no join card')
+  await own.close()
 
   // المناطق والموقع والبحث
   await page.getByLabel('الهرم', { exact: true }).check()
