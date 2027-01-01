@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { webClient } from '@/lib/supabase/server'
 import * as admin from '@/services/admin'
+import { resolveContent } from '@/services/posts'
 import type { State } from './auth'
 
 export type Enrollment = { error?: string; factorId?: string; qr?: string; secret?: string; uri?: string }
@@ -60,6 +61,10 @@ export async function complaintStatusAction(_: State, data: FormData): Promise<S
 
 export async function moderateReviewAction(_: State, data: FormData): Promise<State> {
   return done(await admin.command(await session(), 'moderate_review', { p_id: text(data, 'id'), p_hidden: text(data, 'hidden') === '1', p_note: text(data, 'note') }))
+}
+
+export async function moderateContentAction(_: State, data: FormData): Promise<State> {
+  return done(await resolveContent(await session(), text(data, 'id'), text(data, 'remove') === '1'), 'حُفظ.')
 }
 
 export async function setAdminAction(_: State, data: FormData): Promise<State> {

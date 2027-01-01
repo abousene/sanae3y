@@ -1,16 +1,17 @@
 import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { ArtisanCard } from '@/components/artisan-card'
+import { PostCard } from '@/components/post-card'
 import { ProfessionGrid } from '@/components/profession-grid'
 import { SearchForm } from '@/components/search-form'
 import { ButtonLink } from '@/components/ui/button'
-import { Badge, Card, Section } from '@/components/ui/display'
+import { Badge, EmptyState, Section } from '@/components/ui/display'
 import { faqs } from '@/lib/content'
 import { professions } from '@/lib/professions'
 import { ratingText } from '@/lib/reviews'
 import { parseSearch } from '@/lib/search'
-import { apiClient } from '@/lib/supabase/server'
-import { listLatest } from '@/services/artisan'
+import { apiClient, webClient } from '@/lib/supabase/server'
+import { listFeed, viewer } from '@/services/posts'
 import { searchArtisans, type SearchRow } from '@/services/search'
 
 const SHOWN = 6
@@ -23,18 +24,14 @@ const fromSearch = (r: SearchRow): Item => ({ ...r, place: [r.profession, r.gove
 async function artisanSections() {
   const client = apiClient()
   try {
-    const [all, rated, available, latest] = await Promise.all([
+    const [all, rated] = await Promise.all([
       searchArtisans(client, parseSearch({})),
       searchArtisans(client, parseSearch({ sort: 'rating' })),
-      searchArtisans(client, parseSearch({ available: '1' })),
-      listLatest(client, SHOWN).then((list) => list.map((a) => ({ ...a, note: ratingText(a.rating_avg, a.rating_count) }))),
     ])
     const sections: { title: string; lead: string; more: string; ad?: boolean; items: Item[] }[] = [
       // الترويج المدفوع فقط: فارغ ما دامت الباقات مقفلة
       { title: 'الصنايعية المميزون', lead: 'إعلانات مدفوعة', more: '/search', ad: true, items: all.filter((r) => r.is_featured).map(fromSearch) },
       { title: 'الأعلى تقييمًا', lead: 'حسب تقييمات العملاء', more: '/search?sort=rating', items: rated.filter((r) => r.rating_count > 0).map(fromSearch) },
-      { title: 'المتاحون الآن', lead: 'جاهزون لاستقبال طلبك', more: '/search?available=1', items: available.map(fromSearch) },
-      { title: 'أحدث الملفات المهنية', lead: 'انضموا مؤخرًا', more: '/search', items: latest },
     ]
     return sections.filter((s) => s.items.length > 0)
   } catch (e) {
@@ -44,17 +41,20 @@ async function artisanSections() {
   }
 }
 
-const steps = [['١. ابحث أو اطلب', 'اختر المهنة والمحافظة، أو انشر طلبك.'], ['٢. قارن العروض', 'السعر والخبرة والتقييم.'], ['٣. اتفق وقيّم', 'تابع التنفيذ ثم قيّم التجربة.']]
-const forCustomers = [['اختيار واعٍ', 'ملفات وأعمال سابقة وتقييمات.'], ['خصوصيتك', 'لا يُكشف رقمك لغير المصرح لهم.'], ['متابعة واضحة', 'سجل لكل خطوة في طلبك.']]
-const forArtisans = [['ملف احترافي', 'خبرتك وأعمالك وخدماتك.'], ['طلبات منطقتك', 'حدد أين ومتى تعمل.'], ['سمعة موثقة', 'تقييمات من عملاء أتموا الخدمة.']]
-
-function Cards({ items }: { items: string[][] }) {
-  return <div className="grid gap-3 md:grid-cols-3">{items.map(([t, d]) => <Card key={t} title={t}>{d}</Card>)}</div>
+async function latestServices() {
+  try {
+    const client = await webClient()
+    const [items, who] = await Promise.all([listFeed(client, 'services', { limit: SHOWN }), viewer(client)])
+    return { items, who }
+  } catch (e) {
+    console.error('home feed:', e)
+    return { items: [], who: 'guest' as const }
+  }
 }
 
 export default async function Home() {
   const signedIn = (await cookies()).getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name) && c.value)
-  const sections = await artisanSections()
+  const [sections, feed] = await Promise.all([artisanSections(), latestServices()])
   return (
     <>
       <div className="bg-brand-700 text-white">
@@ -68,6 +68,22 @@ export default async function Home() {
         <ProfessionGrid items={professions.slice(0, 8)} />
         <div className="mt-4"><ButtonLink href="/categories" variant="outline">كل المهن</ButtonLink></div>
       </Section>
+      <section className="mx-auto max-w-6xl px-4 py-6">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-extrabold">أحدث الطلبات والخدمات</h2>
+            <p className="text-sm text-muted">من العملاء والصنايعية</p>
+          </div>
+          {feed.items.length > 0 && <Link href="/services" aria-label="عرض الكل: أحدث الطلبات والخدمات" className="min-h-11 shrink-0 content-center rounded-full bg-brand-50 px-4 text-sm font-bold text-brand-700">عرض الكل</Link>}
+        </div>
+        {feed.items.length === 0 ? (
+          <EmptyState title="لا توجد طلبات أو خدمات بعد"><ButtonLink href="/add">أضف أول منشور</ButtonLink></EmptyState>
+        ) : (
+          <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {feed.items.map((p) => <li key={p.id} className="min-w-0"><PostCard item={p} viewer={feed.who} /></li>)}
+          </ul>
+        )}
+      </section>
       {sections.map(({ title, lead, more, ad, items }) => (
         <section key={title} className="mx-auto max-w-6xl px-4 py-6">
           <div className="mb-3 flex items-end justify-between gap-3">
@@ -91,9 +107,6 @@ export default async function Home() {
           </ul>
         </section>
       ))}
-      <Section title="كيف تعمل المنصة؟"><Cards items={steps} /></Section>
-      <Section title="مميزات للعملاء"><Cards items={forCustomers} /></Section>
-      <Section title="مميزات للصنايعية"><Cards items={forArtisans} /></Section>
       {!signedIn && (
         <Section>
           <div className="rounded-2xl bg-brand-900 p-6 text-center text-white">

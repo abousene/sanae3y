@@ -23,7 +23,7 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg)
 }
 
-const pages = ['/', '/search', '/categories', '/categories/plumber', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/policies/cancellation', '/policies/data-retention', '/login', '/register', '/forgot-password', '/design-system', '/offline']
+const pages = ['/', '/search', '/categories', '/categories/plumber', '/community', '/services', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/policies/cancellation', '/policies/data-retention', '/login', '/register', '/forgot-password', '/design-system', '/offline']
 const browser = await chromium.launch()
 
 const seen = (locator) => locator.waitFor({ timeout: 10000 }).then(() => true, () => false)
@@ -311,12 +311,10 @@ async function requests(artisan) {
   await audit(p, 'notifications')
   await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).click()
   ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
+  await p.getByText('إعدادات الإشعارات').click()
   await p.getByLabel('الرسائل الجديدة').uncheck()
-  // رسالة النجاح لا تبقى (النموذج يعاد بناؤه)، فننتظر رد الخادم على الحفظ
-  await Promise.all([
-    p.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']).then((r) => r.finished()),
-    p.getByRole('button', { name: 'حفظ الإعدادات' }).click(),
-  ])
+  await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
+  await p.getByText('حُفظت الإعدادات.').waitFor()
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 
@@ -366,10 +364,12 @@ async function requests(artisan) {
   await p.getByRole('button', { name: 'إرسال البلاغ' }).click()
   ok(await seen(p.getByText('وصل بلاغك')), 'complaint filed')
 
+  await community(p, artisan, png, chat)
+
   const login = await (await fetch(`${base}/api/v1/auth/login`, { method: 'POST', body: JSON.stringify({ identifier: '01512345678', password: 'password-123' }) })).json()
   const headers = { Authorization: `Bearer ${login.data?.access_token}` }
   const mine = await (await fetch(base + '/api/v1/requests', { headers })).json()
-  ok(mine.data?.length === 1 && mine.data[0].status === 'closed', 'api my requests')
+  ok(mine.data?.length === 2 && mine.data.some((r) => r.status === 'closed'), 'api my requests')
   ok((await fetch(base + '/api/v1/requests')).status === 401, 'api requests need auth')
   const talks = await (await fetch(base + '/api/v1/conversations', { headers })).json()
   ok(talks.data?.length === 1, 'api conversations')
@@ -380,6 +380,82 @@ async function requests(artisan) {
   ok((await (await fetch(base + '/api/v1/favorites', { headers })).json()).data?.length === 1, 'api favorites')
   ok((await (await fetch(`${base}/api/v1/artisans/${artisanUrl.split('/').pop()}/reviews`)).json()).data?.[0]?.stars === 4, 'api reviews')
   await c.context.close()
+}
+
+// المنشورات والمجتمع: خدمة، طلب عام، سؤال وتعليق وإشعار وبلاغ
+async function community(p, artisan, png, chat) {
+  await artisan.goto(base + '/add', { waitUntil: 'networkidle' })
+  await audit(artisan, 'add chooser')
+  await artisan.getByRole('link', { name: /^خدمة/ }).click()
+  await artisan.waitForURL('**/add/service')
+  await artisan.getByLabel('عنوان الخدمة').fill('تأسيس وصيانة السباكة')
+  await artisan.getByLabel('وصف الخدمة').fill('كشف تسريبات وتأسيس كامل بضمان')
+  await artisan.getByLabel(/^السعر يبدأ من/).fill('200')
+  await artisan.getByLabel('صورة (اختياري)').setInputFiles({ name: 's.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
+  await audit(artisan, 'new service')
+  await artisan.getByRole('button', { name: 'نشر', exact: true }).click()
+  await artisan.waitForURL('**/services')
+  ok(await seen(artisan.getByRole('img', { name: 'تأسيس وصيانة السباكة' })), 'service with photo')
+
+  await p.goto(base + '/requests/new', { waitUntil: 'networkidle' })
+  await p.getByLabel('عنوان الطلب').fill('محتاج سباك للمطبخ')
+  await p.locator('select[name=profession]').selectOption('plumber')
+  await p.getByLabel('وصف المشكلة أو الخدمة').fill('تغيير خلاط المطبخ ووصلاته')
+  await p.locator('select[name=governorate]').selectOption('giza')
+  await p.getByLabel(/^العنوان بالتفصيل/).fill('عنوان خاص جدا 7')
+  await p.getByRole('button', { name: 'إرسال الطلب' }).click()
+  await p.waitForURL(/\/requests\/[0-9a-f-]{36}$/)
+  ok(await seen(p.getByRole('button', { name: 'إخفاء من الصفحة الرئيسية' })), 'request shown publicly')
+
+  const visitor = await newPage()
+  await visitor.page.goto(base, { waitUntil: 'networkidle' })
+  ok(await seen(visitor.page.getByRole('heading', { name: 'محتاج سباك للمطبخ' })), 'home request')
+  ok(await seen(visitor.page.getByRole('heading', { name: 'تأسيس وصيانة السباكة' })), 'home offer')
+  ok(!(await visitor.page.content()).includes('عنوان خاص جدا'), 'address never public')
+  await audit(visitor.page, 'home with posts')
+  console.log(`SHOT:feed:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+
+  await p.goto(base + '/add/post', { waitUntil: 'networkidle' })
+  await p.getByLabel('اكتب هنا').fill('كلمني على 01012345678')
+  await p.getByRole('button', { name: 'نشر', exact: true }).click()
+  ok(await seen(p.getByText(/لا تكتب رقم هاتف في المحتوى العام/)), 'phone blocked')
+  await p.goto(base + '/add/post', { waitUntil: 'networkidle' })
+  await p.getByLabel('العنوان (اختياري)').fill('رطوبة في الحائط')
+  await p.getByLabel('اكتب هنا').fill('ما أفضل طريقة لعلاج رطوبة الحائط؟')
+  await audit(p, 'new post')
+  await p.getByRole('button', { name: 'نشر', exact: true }).click()
+  await p.waitForURL(/\/community\/[0-9a-f-]{36}$/)
+  const post = p.url()
+
+  // المحظور لا يرى منشورات من حظره، ثم يُلغى الحظر
+  ok((await artisan.goto(post)).status() === 404, 'blocked user cannot see post')
+  await artisan.goto(chat, { waitUntil: 'networkidle' })
+  await artisan.getByLabel('خيارات المحادثة').click()
+  await artisan.getByRole('button', { name: 'تأكيد إلغاء الحظر' }).click()
+  ok(await seen(artisan.getByLabel('رسالتك')), 'unblocked')
+  await artisan.goto(post, { waitUntil: 'networkidle' })
+  await artisan.getByLabel('تعليقك').fill('اعزل الحائط أولا ثم ادهن')
+  await artisan.getByRole('button', { name: 'تعليق', exact: true }).click()
+  ok(await seen(artisan.getByText('اعزل الحائط أولا ثم ادهن')), 'comment added')
+  await audit(artisan, 'post page')
+
+  await p.goto(base + '/notifications', { waitUntil: 'networkidle' })
+  ok(await seen(p.getByRole('link', { name: /تعليق جديد على منشورك/ })), 'comment notification')
+  await audit(p, 'notifications')
+  console.log(`SHOT:notifications:${(await p.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+  await p.getByRole('link', { name: /تعليق جديد على منشورك/ }).click()
+  await p.waitForURL(post)
+
+  await artisan.getByText('إبلاغ', { exact: true }).first().click()
+  await artisan.getByLabel('سبب البلاغ').first().fill('محتوى للاختبار')
+  await artisan.getByRole('button', { name: 'إرسال البلاغ' }).first().click()
+  ok(await seen(artisan.getByText('وصل بلاغك وسنراجعه.')), 'post reported')
+
+  await visitor.page.goto(base + '/community', { waitUntil: 'networkidle' })
+  ok(await seen(visitor.page.getByRole('link', { name: '1 تعليق' })), 'community list')
+  await audit(visitor.page, 'community')
+  console.log(`SHOT:community:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+  await visitor.context.close()
 }
 
 // الملف المهني والمعرض، برفع حقيقي إلى Storage المحلي
@@ -434,14 +510,13 @@ async function professional(page) {
 
   // الصفحة الرئيسية: بيانات حقيقية، ولا أقسام فارغة، ولا دعوة تسجيل لمن سجّل
   await visitor.page.goto(base)
-  ok(await seen(visitor.page.getByRole('heading', { name: 'أحدث الملفات المهنية' })), 'home latest')
-  ok(await seen(visitor.page.getByRole('link', { name: /اسم الاختبار/ }).first()), 'home shows artisan')
+  ok(await seen(visitor.page.getByRole('heading', { name: 'أحدث الطلبات والخدمات' })), 'home feed')
+  for (const name of ['المتاحون الآن', 'أحدث الملفات المهنية', 'كيف تعمل المنصة؟', 'مميزات للعملاء', 'مميزات للصنايعية'])
+    ok((await visitor.page.getByRole('heading', { name }).count()) === 0, `removed: ${name}`)
   ok((await visitor.page.getByRole('heading', { name: 'الصنايعية المميزون' }).count()) === 0, 'no featured without ads')
   ok((await visitor.page.getByRole('heading', { name: 'الأعلى تقييمًا' }).count()) === 0, 'no top rated without reviews')
   ok((await visitor.page.getByRole('heading', { name: 'انضم إلى صنايعي' }).count()) === 1, 'visitor sees join')
   await audit(visitor.page, 'home with artisans')
-  await visitor.page.getByRole('heading', { name: 'أحدث الملفات المهنية' }).scrollIntoViewIfNeeded()
-  console.log(`SHOT:cards:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
   // الضغط على رابط يُظهر شريط التحميل حتى تصل الصفحة
   await visitor.page.route('**/how-it-works**', async (route) => {
     await new Promise((r) => setTimeout(r, 1500))

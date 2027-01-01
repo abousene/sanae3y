@@ -11,7 +11,7 @@ export type Conversation = {
   last_body: string | null; last_at: string | null; unread: number; blocked_by_me: boolean; blocked: boolean
 }
 export type Message = { id: number; sender_id: string; body: string | null; image: string | null; created_at: string }
-export type Notice = { id: number; type: string; request_id: string | null; conversation_id: string | null; read_at: string | null; created_at: string }
+export type Notice = { id: number; type: string; request_id: string | null; conversation_id: string | null; post_id: string | null; read_at: string | null; created_at: string }
 
 export async function listConversations(client: SupabaseClient, id?: string) {
   const { data, error } = await client.rpc('my_conversations', { p_id: id ?? null })
@@ -77,7 +77,7 @@ export async function unreadCounts(client: SupabaseClient) {
 
 export async function listNotifications(client: SupabaseClient) {
   const [notices, mutes] = await Promise.all([
-    client.from('notifications').select('id, type, request_id, conversation_id, read_at, created_at').order('created_at', { ascending: false }).limit(50),
+    client.from('notifications').select('id, type, request_id, conversation_id, post_id, read_at, created_at').order('created_at', { ascending: false }).limit(50),
     client.from('notification_mutes').select('category'),
   ])
   if (notices.error || mutes.error) throw new Error('تعذّر تحميل الإشعارات')

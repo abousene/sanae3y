@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, withdrawAction } from '@/app/actions/requests'
+import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, visibilityAction, withdrawAction } from '@/app/actions/requests'
 import { startChatAction } from '@/app/actions/chat'
 import { ReviewForm } from '@/components/reviews'
 import { myReview } from '@/services/reviews'
@@ -43,6 +43,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!r) notFound()
   const owner = r.customer_id === user.id
   const open = r.status === 'published' || r.status === 'offers'
+  const shown = owner && !r.target_artisan_id
+    ? (await supabase.from('service_requests').select('is_public, public_blocked').eq('id', r.id).single()).data : null
   const mine = owner ? undefined : r.quotations.find((q) => q.artisan_id === user.id)
 
   return (
@@ -70,6 +72,18 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           <div className="mt-4"><PhotoForm kind="request" request={r.id} label="أضف صورة توضيحية (حتى 4)" submit="رفع صورة الطلب" /></div>
         )}
       </Section>
+
+      {shown && !shown.public_blocked && (open || r.status === 'draft') && (
+        <Section>
+          <div className="max-w-md space-y-2">
+            <p className="text-sm text-muted">{shown.is_public ? 'الطلب ظاهر للجميع في الصفحة الرئيسية، دون رقمك أو عنوانك أو الصور.' : 'الطلب غير ظاهر في الصفحة الرئيسية.'}</p>
+            <ActionForm key={String(shown.is_public)} action={visibilityAction} submit={shown.is_public ? 'إخفاء من الصفحة الرئيسية' : 'عرض في الصفحة الرئيسية'}>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="show" value={shown.is_public ? '0' : '1'} />
+            </ActionForm>
+          </div>
+        </Section>
+      )}
 
       {r.contact && (
         <Section title={owner ? 'الصنايعي المختار' : 'بيانات العميل'}>
