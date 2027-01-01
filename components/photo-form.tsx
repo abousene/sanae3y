@@ -12,7 +12,7 @@ import { Alert } from './ui/display'
 import { Input } from './ui/field'
 
 // يصغر الصورة ويعيد ترميزها JPEG على الهاتف قبل الرفع، فتُحذف بيانات الموقع منها.
-async function compress(file: File, max: number) {
+export async function compress(file: File, max: number) {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')

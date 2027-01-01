@@ -52,6 +52,12 @@ export function RequestForm({ today, target, professions, governorates, areas, s
         {Object.entries(urgencies).map(([v, name]) => <option key={v} value={v}>{name}</option>)}
       </Select>
       <Input label="الميزانية التقديرية بالجنيه (اختياري)" name="budget" type="number" min="1" inputMode="numeric" />
+      {!target && (
+        <div>
+          <Checkbox label="اعرض الطلب في الصفحة الرئيسية" name="public" defaultChecked />
+          <p className="text-sm text-muted">يظهر للجميع: اسمك الأول، عنوان الطلب ووصفه، المهنة والمنطقة والميزانية. لا يظهر رقمك ولا عنوانك ولا الصور.</p>
+        </div>
+      )}
       <Checkbox label="احفظ كمسودة دون نشر" name="draft" />
     </ActionForm>
   )

@@ -5,7 +5,7 @@ drop table if exists public.t, public.tp;
 do $$
 declare bad text;
   -- دوال المشروع فقط، دون دوال الإضافات (PostGIS) ودوال المشغّلات
-  -- anon: صفحة التقييمات العامة، وعدّاد محاولات الدخول
+  -- anon: صفحة التقييمات العامة، وعدّاد محاولات الدخول، والخلاصة العامة وتعليقاتها
 begin
   select string_agg(c.relname, ', ') into bad from pg_class c
   where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity
@@ -23,10 +23,10 @@ begin
   where p.pronamespace = 'public'::regnamespace and p.prosecdef and p.prorettype <> 'trigger'::regtype
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
     and has_function_privilege('anon', p.oid, 'execute')
-    and p.proname not in ('artisan_reviews', 'rate_limit_hit', 'expect_error');
+    and p.proname not in ('artisan_reviews', 'rate_limit_hit', 'expect_error', 'feed', 'post_comments_list');
   assert bad is null, 'anon can run definer functions: ' || bad;
 
-  select string_agg(id, ', ') into bad from storage.buckets where public and id <> 'artisan-media';
+  select string_agg(id, ', ') into bad from storage.buckets where public and id not in ('artisan-media', 'post-media');
   assert bad is null, 'public buckets: ' || bad;
 end $$;
 \echo HARDENING TESTS PASSED

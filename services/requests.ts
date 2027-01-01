@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
 import type { disputeReasons, disputeStatuses } from '../lib/requests'
+import { hasPhone, NO_PHONE } from '../lib/posts'
 import { isCleanJpeg, isUuid, MAX_IMAGE_BYTES } from '../lib/profile'
 import type { RequestStatus, times, urgencies } from '../lib/requests'
 
@@ -41,13 +42,25 @@ export async function createRequest(client: SupabaseClient, input: Input): Promi
   if (description.length < 10 || description.length > 2000) return { error: 'اكتب وصفًا من 10 أحرف على الأقل.' }
   if (!str(input.profession) || !str(input.governorate)) return { error: 'اختر المهنة والمحافظة.' }
   const target = str(input.artisan)
+  const show = flag(input.public) && !isUuid(target)
+  if (show && (hasPhone(title) || hasPhone(description))) return { error: NO_PHONE }
   const { data, error } = await client.rpc('create_request', {
     p_profession: str(input.profession), p_governorate: str(input.governorate), p_title: title, p_description: description,
     p_subcategory: num(input.subcategory), p_area: num(input.area), p_address: str(input.address) || null,
     p_date: date(input.preferred_date), p_time: str(input.preferred_time) || 'any', p_budget: num(input.budget),
     p_urgency: str(input.urgency) || 'normal', p_target: isUuid(target) ? target : null, p_publish: !flag(input.draft),
   })
-  return error ? fail(error.message) : { id: data as string }
+  if (error) return fail(error.message)
+  // فشل العرض العام لا يلغي الطلب؛ يبقى خاصًا ويمكن عرضه من صفحته
+  if (show) await client.rpc('set_request_public', { p_id: data as string, p_public: true })
+  return { id: data as string }
+}
+
+export async function setRequestPublic(client: SupabaseClient, id: string, show: boolean): Promise<Result> {
+  if (!isUuid(id)) return badId
+  const { error } = await client.rpc('set_request_public', { p_id: id, p_public: show })
+  if (error?.message.includes('phone_not_allowed')) return { error: NO_PHONE }
+  return error ? fail(error.message) : {}
 }
 
 async function call(client: SupabaseClient, fn: string, args: Record<string, unknown>): Promise<Result> {

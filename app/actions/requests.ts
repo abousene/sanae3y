@@ -27,6 +27,12 @@ export async function createRequestAction(_: State, data: FormData): Promise<Sta
   redirect(`/requests/${result.id}`)
 }
 
+export async function visibilityAction(_: State, data: FormData): Promise<State> {
+  const { client } = await session()
+  const show = text(data, 'show') === '1'
+  return done(await requests.setRequestPublic(client, text(data, 'id'), show), show ? 'ظهر الطلب في الصفحة الرئيسية.' : 'أُخفي الطلب من الصفحة الرئيسية.')
+}
+
 export async function publishAction(_: State, data: FormData): Promise<State> {
   const { client } = await session()
   return done(await requests.publishRequest(client, text(data, 'id')), 'نُشر الطلب.')
