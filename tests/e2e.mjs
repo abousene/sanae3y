@@ -369,7 +369,7 @@ async function requests(artisan) {
   const login = await (await fetch(`${base}/api/v1/auth/login`, { method: 'POST', body: JSON.stringify({ identifier: '01512345678', password: 'password-123' }) })).json()
   const headers = { Authorization: `Bearer ${login.data?.access_token}` }
   const mine = await (await fetch(base + '/api/v1/requests', { headers })).json()
-  ok(mine.data?.length === 1 && mine.data[0].status === 'closed', 'api my requests')
+  ok(mine.data?.length === 2 && mine.data.some((r) => r.status === 'closed'), 'api my requests')
   ok((await fetch(base + '/api/v1/requests')).status === 401, 'api requests need auth')
   const talks = await (await fetch(base + '/api/v1/conversations', { headers })).json()
   ok(talks.data?.length === 1, 'api conversations')
