@@ -45,7 +45,7 @@ begin
   r := public.admin_report((now() at time zone 'Africa/Cairo')::date - 30, (now() at time zone 'Africa/Cairo')::date);
   assert (r ->> 'requests')::int > 0, 'report';
   assert (public.admin_report((now() at time zone 'Africa/Cairo')::date - 30, (now() at time zone 'Africa/Cairo')::date, 'giza', 'painter') ->> 'requests')::int > 0, 'filtered report';
-  perform public.expect_error('select public.admin_report((now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date - 1)');
+  perform public.expect_error($q$select public.admin_report(current_date, current_date - 1)$q$);
   assert (select count(*) from public.admin_requests('closed')) > 0, 'requests filter';
   assert (select count(*) from public.admin_complaints()) = 1, 'complaints';
   perform public.admin_set_complaint((select id from public.admin_complaints()), 'resolved');
