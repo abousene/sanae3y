@@ -364,7 +364,7 @@ async function requests(artisan) {
   await p.getByRole('button', { name: 'إرسال البلاغ' }).click()
   ok(await seen(p.getByText('وصل بلاغك')), 'complaint filed')
 
-  await community(p, artisan, png)
+  await community(p, artisan, png, chat)
 
   const login = await (await fetch(`${base}/api/v1/auth/login`, { method: 'POST', body: JSON.stringify({ identifier: '01512345678', password: 'password-123' }) })).json()
   const headers = { Authorization: `Bearer ${login.data?.access_token}` }
@@ -383,7 +383,7 @@ async function requests(artisan) {
 }
 
 // المنشورات والمجتمع: خدمة، طلب عام، سؤال وتعليق وإشعار وبلاغ
-async function community(p, artisan, png) {
+async function community(p, artisan, png, chat) {
   await artisan.goto(base + '/add', { waitUntil: 'networkidle' })
   await audit(artisan, 'add chooser')
   await artisan.getByRole('link', { name: /^خدمة/ }).click()
@@ -427,6 +427,12 @@ async function community(p, artisan, png) {
   await p.waitForURL(/\/community\/[0-9a-f-]{36}$/)
   const post = p.url()
 
+  // المحظور لا يرى منشورات من حظره، ثم يُلغى الحظر
+  ok((await artisan.goto(post)).status() === 404, 'blocked user cannot see post')
+  await artisan.goto(chat, { waitUntil: 'networkidle' })
+  await artisan.getByLabel('خيارات المحادثة').click()
+  await artisan.getByRole('button', { name: 'تأكيد إلغاء الحظر' }).click()
+  ok(await seen(artisan.getByLabel('رسالتك')), 'unblocked')
   await artisan.goto(post, { waitUntil: 'networkidle' })
   await artisan.getByLabel('تعليقك').fill('اعزل الحائط أولا ثم ادهن')
   await artisan.getByRole('button', { name: 'تعليق', exact: true }).click()
