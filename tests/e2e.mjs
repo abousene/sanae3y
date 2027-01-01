@@ -23,7 +23,7 @@ const ok = (cond, msg) => {
   if (!cond) fails.push(msg)
 }
 
-const pages = ['/', '/search', '/categories', '/categories/plumber', '/community', '/services', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/policies/cancellation', '/policies/data-retention', '/login', '/register', '/forgot-password', '/design-system', '/offline']
+const pages = ['/', '/search', '/categories', '/categories/plumber', '/community', '/services', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/register', '/forgot-password', '/design-system', '/offline']
 const browser = await chromium.launch()
 
 const seen = (locator) => locator.waitFor({ timeout: 10000 }).then(() => true, () => false)
@@ -688,6 +688,17 @@ try {
     await context.close()
   }
   for (const href of links) ok((await fetch(base + href)).status === 200, `broken link ${href}`)
+  for (const id of ['cancellation', 'disputes', 'reviews', 'verification', 'ads', 'data-retention']) {
+    const r = await fetch(`${base}/policies/${id}`, { redirect: 'manual' })
+    ok(r.status === 308 && r.headers.get('location') === `/privacy#${id}`, `old policy ${id} redirects`)
+  }
+  const legal = await newPage()
+  await legal.page.goto(base + '/privacy', { waitUntil: 'networkidle' })
+  ok((await legal.page.locator('main section[id]').count()) === 8, 'all policies on one page')
+  console.log(`SHOT:privacy:${(await legal.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+  await legal.page.getByRole('contentinfo').scrollIntoViewIfNeeded()
+  console.log(`SHOT:footer:${(await legal.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+  await legal.context.close()
   for (const path of ['/nope', '/categories/nope', '/policies/nope']) ok((await fetch(base + path)).status === 404, `${path} should be 404`)
 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })

@@ -33,6 +33,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   // الصور تُضغط على الهاتف إلى أقل من 600 كيلوبايت قبل الإرسال
   experimental: { serverActions: { bodySizeLimit: '1mb' } },
+  // صفحات السياسات القديمة صارت أقسامًا في صفحة الخصوصية
+  async redirects() {
+    return ['cancellation', 'disputes', 'reviews', 'verification', 'ads', 'data-retention']
+      .map((id) => ({ source: `/policies/${id}`, destination: `/privacy#${id}`, permanent: true }))
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },
