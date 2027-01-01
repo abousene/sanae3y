@@ -1,6 +1,6 @@
 'use client'
 
-import { startTransition, useActionState, useState, type FormEvent } from 'react'
+import { startTransition, useActionState, useEffect, useState, type FormEvent } from 'react'
 import { photoAction } from '@/app/actions/artisan'
 import type { State } from '@/app/actions/auth'
 import { documentAction } from '@/app/actions/reviews'
@@ -29,13 +29,18 @@ async function compress(file: File, max: number) {
   throw new Error('too large')
 }
 
-type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence' | 'chat' | 'identity'; label: string; submit: string; request?: string; doc?: string }
+type Props = { kind: 'avatar' | 'work' | 'request' | 'evidence' | 'chat' | 'identity'; label: string; submit: string; request?: string; doc?: string; onDone?: () => void }
 
-export function PhotoForm({ kind, label, submit, request, doc }: Props) {
+export function PhotoForm({ kind, label, submit, request, doc, onDone }: Props) {
   const action: (state: State, data: FormData) => Promise<State> = kind === 'request' ? requestPhotoAction : kind === 'chat' ? chatPhotoAction : kind === 'identity' ? documentAction : kind === 'evidence' ? evidenceAction : photoAction
   const [state, formAction, pending] = useActionState(action, {})
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (state.ok) onDone?.()
+    // عند وصول رد جديد فقط
+  }, [state])
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()

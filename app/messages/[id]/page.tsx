@@ -6,7 +6,6 @@ import { ActionForm } from '@/components/action-form'
 import { Avatar } from '@/components/avatar'
 import { ChatComposer } from '@/components/chat-composer'
 import { LiveMessages } from '@/components/live-messages'
-import { PhotoForm } from '@/components/photo-form'
 import { Alert } from '@/components/ui/display'
 import { Icon } from '@/components/ui/icons'
 import { webClient } from '@/lib/supabase/server'
@@ -64,7 +63,7 @@ export default async function Chat({ params, searchParams }: Props) {
       {c.blocked ? (
         <div className="pb-4"><Alert tone="warning">المراسلة محظورة.</Alert></div>
       ) : (
-        <ChatComposer conversation={c.id} photo={<PhotoForm kind="chat" request={c.id} label="صورة للمحادثة" submit="إرسال الصورة" />} />
+        <ChatComposer conversation={c.id} />
       )}
     </div>
   )

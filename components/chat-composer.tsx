@@ -1,13 +1,14 @@
 'use client'
 
-import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from 'react'
 import { sendAction } from '@/app/actions/chat'
 import type { State } from '@/app/actions/auth'
+import { PhotoForm } from './photo-form'
 import { Alert } from './ui/display'
 import { Icon } from './ui/icons'
 
-/** شريط الكتابة الثابت أسفل المحادثة. `photo` هو نموذج رفع الصورة. */
-export function ChatComposer({ conversation, photo }: { conversation: string; photo: ReactNode }) {
+/** شريط الكتابة الثابت أسفل المحادثة. */
+export function ChatComposer({ conversation }: { conversation: string }) {
   const [state, formAction, pending] = useActionState<State, FormData>(sendAction, {})
   const [attach, setAttach] = useState(false)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -29,7 +30,7 @@ export function ChatComposer({ conversation, photo }: { conversation: string; ph
 
   return (
     <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-brand-100 bg-white px-3 py-2 md:bottom-0 md:mx-0 md:rounded-t-2xl md:border-x">
-      {attach && <div id="chat-photo" className="max-h-[45dvh] overflow-y-auto pb-2">{photo}</div>}
+      {attach && <div id="chat-photo" className="max-h-[45dvh] overflow-y-auto pb-2"><PhotoForm kind="chat" request={conversation} label="صورة للمحادثة" submit="إرسال الصورة" onDone={() => setAttach(false)} /></div>}
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       <div className="flex items-end gap-2">
         <button type="button" aria-label="إرسال صورة" aria-expanded={attach} aria-controls="chat-photo" onClick={() => setAttach(!attach)}

@@ -93,7 +93,7 @@ export function LiveMessages({ id, me, otherName, initial, otherRead, live }: Pr
               <li className={`w-fit max-w-[82%] rounded-2xl px-3 py-1.5 shadow-sm ${mine ? 'ms-auto bg-brand-700 text-white' : 'border border-brand-100 bg-white'} ${turn ? (mine ? 'rounded-se-md' : 'rounded-ss-md') : ''} ${turn && !newDay ? '!mt-4' : ''}`}>
                 <span className="sr-only">{mine ? 'أنت' : otherName}: </span>
                 {m.body && <p className="whitespace-pre-line break-words">{m.body}</p>}
-                {m.image && <img src={m.image} alt="صورة مرسلة" className="my-1 max-h-72 rounded-xl" />}
+                {m.image && <img src={m.image} alt="صورة مرسلة" onLoad={() => { if (live && m.id === last?.id) end.current?.scrollIntoView({ block: 'end' }) }} className="my-1 max-h-72 rounded-xl" />}
                 <p className={`flex items-center justify-end gap-1 text-[0.7rem] ${mine ? 'text-brand-100' : 'text-muted'}`} suppressHydrationWarning>
                   <span suppressHydrationWarning>{clockTime(m.created_at)}</span>
                   {mine && (
