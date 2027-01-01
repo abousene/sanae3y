@@ -312,8 +312,11 @@ async function requests(artisan) {
   await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).click()
   ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
   await p.getByLabel('الرسائل الجديدة').uncheck()
-  await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
-  await p.getByText('حُفظت الإعدادات.').waitFor()
+  // رسالة النجاح لا تبقى (النموذج يعاد بناؤه)، فننتظر رد الخادم على الحفظ
+  await Promise.all([
+    p.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']).then((r) => r.finished()),
+    p.getByRole('button', { name: 'حفظ الإعدادات' }).click(),
+  ])
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 
