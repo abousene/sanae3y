@@ -292,7 +292,7 @@ async function requests(artisan) {
   await artisan.getByRole('button', { name: 'إرسال', exact: true }).click()
   ok(await seen(p.getByText('أنا في الطريق')), 'message appears without page refetch')
   await p.unroute('**/messages/**', blockPage)
-  await p.getByText('إرسال صورة').click()
+  await p.getByRole('button', { name: 'إرسال صورة' }).click()
   await p.getByLabel('صورة للمحادثة').setInputFiles({ name: 'c.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') })
   await p.getByRole('button', { name: 'إرسال الصورة' }).click()
   ok(await seen(p.getByRole('img', { name: 'صورة مرسلة' })), 'chat photo')
@@ -300,7 +300,7 @@ async function requests(artisan) {
   await audit(p, 'chat')
   console.log(`SHOT:chat:${(await p.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
 
-  await artisan.getByText('حظر هذا المستخدم').click()
+  await artisan.getByLabel('خيارات المحادثة').click()
   await artisan.getByRole('button', { name: 'تأكيد الحظر' }).click()
   ok(await seen(artisan.getByText('المراسلة محظورة.')), 'blocked')
   await p.goto(chat, { waitUntil: 'networkidle' })
@@ -312,8 +312,11 @@ async function requests(artisan) {
   await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).click()
   ok(await p.getByRole('button', { name: 'تعليم الكل كمقروء' }).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false), 'marked read')
   await p.getByLabel('الرسائل الجديدة').uncheck()
-  await p.getByRole('button', { name: 'حفظ الإعدادات' }).click()
-  await p.waitForLoadState('networkidle')
+  // رسالة النجاح لا تبقى (النموذج يعاد بناؤه)، فننتظر رد الخادم على الحفظ
+  await Promise.all([
+    p.waitForResponse((r) => r.request().method() === 'POST' && !!r.request().headers()['next-action']).then((r) => r.finished()),
+    p.getByRole('button', { name: 'حفظ الإعدادات' }).click(),
+  ])
   await p.reload({ waitUntil: 'networkidle' })
   ok(!(await p.getByLabel('الرسائل الجديدة').isChecked()), 'setting saved')
 
