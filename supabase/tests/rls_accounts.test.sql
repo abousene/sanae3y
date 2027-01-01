@@ -20,7 +20,7 @@ do $$ begin
   assert (select phone from public.profile_private where user_id::text like '%0a') = '01012345678', 'phone synced';
   assert (select count(*) from public.artisan_profiles) = 1, 'artisan profile';
   assert (select count(*) from public.user_consents) = 6, 'consents';
-  assert (select count(*) from public.professions) = 24, 'professions';
+  assert (select count(*) from public.professions) = 25, 'professions';
   assert (select count(*) from public.governorates) = 27, 'governorates';
   perform public.expect_error($q$insert into auth.users values (gen_random_uuid(), '201500000001', '{"full_name":"no terms"}')$q$);
   perform public.expect_error($q$insert into auth.users values (gen_random_uuid(), '201500000002', '{"role":"artisan","accepted_terms":"v1","governorate":"giza"}')$q$);
@@ -88,7 +88,7 @@ set role anon;
 set request.jwt.claims = '';
 do $$
 begin
-  assert (select count(*) from public.professions) = 24, 'anon professions';
+  assert (select count(*) from public.professions) = 25, 'anon professions';
   perform public.expect_error('select * from public.profiles');
   assert (select count(*) from public.artisan_profiles) = 0, 'unpublished artisan hidden';
   for i in 1..10 loop assert public.rate_limit_hit('k'), 'within limit'; end loop;

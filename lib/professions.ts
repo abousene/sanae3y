@@ -2,6 +2,7 @@
 export type Profession = { slug: string; name: string; icon: string; description: string }
 
 const rows: [string, string, string, string][] = [
+  ['finishing', 'التشطيبات والديكور', '🏠', 'تشطيب الشقق والديكورات الداخلية والتجديد'],
   ['electrician', 'كهربائي', '💡', 'أعطال وتأسيس كهرباء ولوحات وإنارة'],
   ['plumber', 'سباك', '🚰', 'تسريبات وتأسيس وتركيب أدوات صحية'],
   ['painter', 'نقاش', '🎨', 'دهانات وتشطيبات الحوائط'],
@@ -30,14 +31,3 @@ const rows: [string, string, string, string][] = [
 
 export const professions: Profession[] = rows.map(([slug, name, icon, description]) => ({ slug, name, icon, description }))
 export const findProfession = (slug: string) => professions.find((p) => p.slug === slug)
-
-// أقسام العرض: كل مهنة في قسم واحد
-const groups: { id: string; title: string; lead: string; tone: string; slugs: string[] }[] = [
-  { id: 'home-services', title: 'صيانة المنزل', lead: 'أعطال وتركيبات', tone: 'bg-brand-100',
-    slugs: ['electrician', 'plumber', 'ac', 'appliances', 'insulation', 'satellite'] },
-  { id: 'finishing', title: 'التشطيبات والديكور', lead: 'من المحارة لحد آخر لمسة', tone: 'bg-amber-100',
-    slugs: ['painter', 'plaster', 'gypsum', 'ceramic', 'marble', 'flooring', 'carpenter', 'aluminum', 'glass'] },
-  { id: 'more', title: 'خدمات أخرى', lead: 'للمنزل والمكتب', tone: 'bg-slate-100',
-    slugs: ['blacksmith', 'doors-windows', 'maintenance', 'cctv', 'network', 'cleaning', 'moving', 'gardening', 'other'] },
-]
-export const professionGroups = groups.map((g) => ({ ...g, items: g.slugs.map((s) => findProfession(s)!) }))

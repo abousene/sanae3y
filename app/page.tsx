@@ -2,12 +2,12 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { ArtisanCard } from '@/components/artisan-card'
 import { PostCard } from '@/components/post-card'
-import { ProfessionGroup } from '@/components/profession-grid'
+import { ProfessionGrid } from '@/components/profession-grid'
 import { SearchForm } from '@/components/search-form'
 import { ButtonLink } from '@/components/ui/button'
 import { Badge, EmptyState, Section } from '@/components/ui/display'
 import { faqs } from '@/lib/content'
-import { professionGroups } from '@/lib/professions'
+import { professions } from '@/lib/professions'
 import { ratingText } from '@/lib/reviews'
 import { parseSearch } from '@/lib/search'
 import { apiClient, webClient } from '@/lib/supabase/server'
@@ -65,9 +65,7 @@ export default async function Home() {
         </div>
       </div>
       <Section title="تصنيفات المهن">
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          {professionGroups.slice(0, 2).map((g) => <ProfessionGroup key={g.id} group={g} />)}
-        </div>
+        <ProfessionGrid items={professions.slice(0, 9)} />
         <div className="mt-4"><ButtonLink href="/categories" variant="outline">كل المهن</ButtonLink></div>
       </Section>
       <section className="mx-auto max-w-6xl px-4 py-6">

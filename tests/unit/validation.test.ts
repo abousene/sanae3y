@@ -22,9 +22,3 @@ test('معرفات الواجهة موجودة في قاعدة البيانات'
   const sql = readFileSync(new URL('../../supabase/migrations/20261229151150_roles_and_auth.sql', import.meta.url), 'utf8')
   for (const { slug } of [...professions, ...governorates]) assert.ok(sql.includes(`'${slug}'`), slug)
 })
-
-test('كل مهنة في قسم عرض واحد', async () => {
-  const { professionGroups } = await import('../../lib/professions.ts')
-  const slugs = professionGroups.flatMap((g) => g.items.map((p) => p.slug))
-  assert.deepEqual([...slugs].sort(), professions.map((p) => p.slug).sort())
-})
