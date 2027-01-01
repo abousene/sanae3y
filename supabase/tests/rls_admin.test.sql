@@ -42,10 +42,10 @@ begin
   assert (s ->> 'customers')::int >= 2 and (s ->> 'artisans')::int >= 2, 'stats';
   assert (select count(*) from public.admin_users_list('منى')) >= 0, 'search';
   assert (select count(*) from public.admin_users_list()) > 0, 'list';
-  r := public.admin_report(current_date - 30, current_date);
+  r := public.admin_report((now() at time zone 'Africa/Cairo')::date - 30, (now() at time zone 'Africa/Cairo')::date);
   assert (r ->> 'requests')::int > 0, 'report';
-  assert (public.admin_report(current_date - 30, current_date, 'giza', 'painter') ->> 'requests')::int > 0, 'filtered report';
-  perform public.expect_error('select public.admin_report(current_date, current_date - 1)');
+  assert (public.admin_report((now() at time zone 'Africa/Cairo')::date - 30, (now() at time zone 'Africa/Cairo')::date, 'giza', 'painter') ->> 'requests')::int > 0, 'filtered report';
+  perform public.expect_error($q$select public.admin_report(current_date, current_date - 1)$q$);
   assert (select count(*) from public.admin_requests('closed')) > 0, 'requests filter';
   assert (select count(*) from public.admin_complaints()) = 1, 'complaints';
   perform public.admin_set_complaint((select id from public.admin_complaints()), 'resolved');
