@@ -29,7 +29,7 @@ export function ChatComposer({ conversation }: { conversation: string }) {
   }
 
   return (
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-brand-100 bg-white px-3 py-2 md:bottom-0 md:mx-0 md:rounded-t-2xl md:border-x">
+    <div className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-brand-100 bg-white px-3 py-2 md:bottom-0 md:mx-0 md:rounded-t-2xl md:border-x">
       {attach && <div id="chat-photo" className="max-h-[45dvh] overflow-y-auto pb-2"><PhotoForm kind="chat" request={conversation} label="صورة للمحادثة" submit="إرسال الصورة" onDone={() => setAttach(false)} /></div>}
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       <div className="flex items-end gap-2">

@@ -107,7 +107,7 @@ export function LiveMessages({ id, me, otherName, initial, otherRead, live }: Pr
           )
         })}
       </ul>
-      <div ref={end} className="scroll-mb-[calc(9.5rem+env(safe-area-inset-bottom))] md:scroll-mb-20" />
+      <div ref={end} className="scroll-mb-[calc(8.5rem+env(safe-area-inset-bottom))] md:scroll-mb-20" />
     </>
   )
 }
