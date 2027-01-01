@@ -511,6 +511,11 @@ async function professional(page) {
   // الصفحة الرئيسية: بيانات حقيقية، ولا أقسام فارغة، ولا دعوة تسجيل لمن سجّل
   await visitor.page.goto(base)
   ok(await seen(visitor.page.getByRole('heading', { name: 'أحدث الطلبات والخدمات' })), 'home feed')
+  ok((await visitor.page.getByRole('heading', { name: 'التشطيبات والديكور' }).count()) === 1, 'finishing section')
+  await visitor.page.getByRole('heading', { name: 'تصنيفات المهن' }).evaluate((e) => e.scrollIntoView())
+  console.log(`SHOT:cats:${(await visitor.page.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')}`)
+  await visitor.page.getByRole('heading', { name: 'التشطيبات والديكور' }).evaluate((e) => e.scrollIntoView({ block: 'center' }))
+  console.log(`SHOT:finishing:${(await visitor.page.screenshot({ type: 'jpeg', quality: 55 })).toString('base64')}`)
   for (const name of ['المتاحون الآن', 'أحدث الملفات المهنية', 'كيف تعمل المنصة؟', 'مميزات للعملاء', 'مميزات للصنايعية'])
     ok((await visitor.page.getByRole('heading', { name }).count()) === 0, `removed: ${name}`)
   ok((await visitor.page.getByRole('heading', { name: 'الصنايعية المميزون' }).count()) === 0, 'no featured without ads')
