@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { governorates } from '../../lib/governorates.ts'
 import { professions } from '../../lib/professions.ts'
@@ -19,6 +19,7 @@ test('البريد وكلمة المرور', () => {
 })
 
 test('معرفات الواجهة موجودة في قاعدة البيانات', () => {
-  const sql = readFileSync(new URL('../../supabase/migrations/20261229151150_roles_and_auth.sql', import.meta.url), 'utf8')
+  const dir = new URL('../../supabase/migrations/', import.meta.url)
+  const sql = readdirSync(dir).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n')
   for (const { slug } of [...professions, ...governorates]) assert.ok(sql.includes(`'${slug}'`), slug)
 })
