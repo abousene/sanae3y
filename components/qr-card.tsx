@@ -43,6 +43,9 @@ async function draw({ path, name, job, note, avatar }: Props) {
   c.arc(W / 2, 330, 150, 0, Math.PI * 2)
   c.fillStyle = '#fff'
   c.fill()
+  // قص أصغر قليلًا من الإطار الأبيض فتظهر الصورة دائرة كاملة
+  c.beginPath()
+  c.arc(W / 2, 330, 138, 0, Math.PI * 2)
   c.clip()
   if (picture) {
     const side = Math.min(picture.width, picture.height)
