@@ -1,6 +1,6 @@
 // الشبكة أولًا للصفحات مع صفحة "بدون اتصال"، وتخزين ملفات البناء الثابتة.
 // لا يخزّن صفحات المستخدم ولا طلبات النطاقات الأخرى.
-const CACHE = 'sanae3y-v2'
+const CACHE = 'sanae3y-v3'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -48,4 +48,34 @@ self.addEventListener('fetch', (event) => {
       ),
     )
   }
+})
+
+// الإشعار يصل دون محتوى؛ نجلب نصه بجلسة المستخدم
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let notice = { body: 'عندك إشعار جديد', url: '/notifications' }
+      try {
+        const res = await fetch('/api/push/latest', { credentials: 'same-origin', cache: 'no-store' })
+        if (res.ok) notice = await res.json()
+      } catch {}
+      await self.registration.showNotification('صنايعي', {
+        body: notice.body, icon: '/icons/icon-192.png', lang: 'ar', dir: 'rtl',
+        tag: notice.url, renotify: true, data: { url: notice.url },
+      })
+    })(),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data?.url ?? '/notifications', self.location.origin).href
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: 'window' })
+      if (!open) return self.clients.openWindow(url)
+      await open.focus()
+      return open.navigate(url).catch(() => self.clients.openWindow(url))
+    })(),
+  )
 })

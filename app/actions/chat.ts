@@ -2,11 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { pushLater } from '@/lib/push-later'
 import { webClient } from '@/lib/supabase/server'
 import * as chat from '@/services/chat'
 import type { State } from './auth'
 
 async function session() {
+  pushLater()
   const client = await webClient()
   const { data: { user } } = await client.auth.getUser()
   if (!user) redirect('/login')

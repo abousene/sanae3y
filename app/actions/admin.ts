@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { pushLater } from '@/lib/push-later'
 import { webClient } from '@/lib/supabase/server'
 import * as admin from '@/services/admin'
 import { resolveContent } from '@/services/posts'
@@ -10,6 +11,7 @@ import type { State } from './auth'
 export type Enrollment = { error?: string; factorId?: string; qr?: string; secret?: string; uri?: string }
 
 async function session() {
+  pushLater()
   const client = await webClient()
   if (!(await client.auth.getUser()).data.user) redirect('/login')
   if (!(await admin.myAdmin(client))) redirect('/')

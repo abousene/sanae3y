@@ -11,7 +11,12 @@ import { clockTime, dayLabel } from '@/lib/chat'
 import { webClient } from '@/lib/supabase/server'
 import { listComments, listFeed, viewer } from '@/services/posts'
 
-export const metadata: Metadata = { title: 'منشور' }
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const [post] = await listFeed(await webClient(), 'community', { id: (await params).id })
+  if (!post) return {}
+  const title = post.title ?? `${post.kind === 'question' ? 'سؤال' : 'منشور'} من ${post.author_name}`
+  return { title, description: post.body.slice(0, 160), openGraph: { title, description: post.body.slice(0, 160) } }
+}
 
 export default async function Post({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await webClient()

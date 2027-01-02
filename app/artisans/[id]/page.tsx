@@ -10,6 +10,7 @@ import { complaintAction } from '@/app/actions/requests'
 import { ActionForm } from '@/components/action-form'
 import { Select, Textarea } from '@/components/ui/field'
 import { complaintReasons } from '@/lib/requests'
+import { ShareButton } from '@/components/share-button'
 import { ButtonLink } from '@/components/ui/button'
 import { Alert, Badge, Section } from '@/components/ui/display'
 import { Avatar } from '@/components/avatar'
@@ -25,7 +26,9 @@ const load = cache(async (id: string) => getArtisan(await webClient(), id))
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const a = await load((await params).id)
   if (!a) return {}
-  return { title: `${a.full_name} — ${a.profession?.name_ar ?? ''}`, robots: { index: a.is_published } }
+  const title = `${a.full_name} — ${a.profession?.name_ar ?? ''}`
+  const description = a.bio?.slice(0, 160) ?? 'صنايعي على منصة صنايعي'
+  return { title, description, openGraph: { title, description }, robots: { index: a.is_published } }
 }
 
 export default async function ArtisanPage({ params }: Props) {
@@ -63,6 +66,7 @@ export default async function ArtisanPage({ params }: Props) {
             <li><span className="block font-extrabold">{a.portfolio.length}</span><span className="text-muted">صور أعمال</span></li>
           </ul>
           <div className="mx-auto mt-4 flex max-w-md flex-col gap-3">
+            {a.is_published && <ShareButton path={`/artisans/${a.user_id}`} text={`${a.full_name} — ${a.profession?.name_ar ?? 'صنايعي'} على صنايعي`} label="شارك الملف" />}
             {a.is_published && a.accepts_requests && <ButtonLink variant="accent" href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink>}
             {!viewer && <ButtonLink variant="outline" href="/login">سجل الدخول لمراسلته</ButtonLink>}
             {viewerRole === 'customer' && a.is_published && (

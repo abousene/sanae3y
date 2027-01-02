@@ -1,5 +1,6 @@
 'use server'
 
+import { unsubscribePushAction } from './push'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { webClient } from '@/lib/supabase/server'
@@ -23,6 +24,8 @@ export async function loginAction(_: State, data: FormData): Promise<State> {
 }
 
 export async function logoutAction(data: FormData) {
+  // يتوقف هذا الجهاز عن استقبال إشعارات الحساب
+  await unsubscribePushAction()
   const supabase = await webClient()
   await supabase.auth.signOut({ scope: data.get('scope') === 'global' ? 'global' : 'local' })
   redirect('/login')

@@ -7,6 +7,7 @@ import { urgencies } from '@/lib/requests'
 import type { FeedItem, Viewer } from '@/services/posts'
 import { ActionForm } from './action-form'
 import { Avatar } from './avatar'
+import { ShareButton } from './share-button'
 import { ButtonLink } from './ui/button'
 import { Icon, type IconName } from './ui/icons'
 import { Input } from './ui/field'
@@ -78,6 +79,7 @@ export function PostCard({ item: p, viewer, full = false }: { item: FeedItem; vi
         )}
         {p.kind === 'offer' && viewer === 'guest' && <ButtonLink href="/login">سجّل للمراسلة</ButtonLink>}
         {p.kind === 'offer' && <Link href={`/artisans/${p.author_id}`} className="min-h-11 content-center font-semibold text-brand-700 underline">عرض الملف</Link>}
+        <ShareButton path={`/${community ? 'community' : 'services'}/${p.id}`} text={`${kindNames[p.kind]} على صنايعي: ${p.title ?? p.body.slice(0, 80)}`} />
         <div className="ms-auto">
           {p.mine && p.kind !== 'request' && (
             <details>

@@ -28,3 +28,8 @@ export function dayLabel(iso: string) {
 }
 
 export const cairoTime = (iso: string) => new Date(iso).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'medium', timeStyle: 'short' })
+
+/** الصفحة التي يفتحها الإشعار. */
+export const noticeHref = (n: { post_id: string | null; conversation_id: string | null; request_id: string | null }) =>
+  n.post_id ? `/community/${n.post_id}` : n.conversation_id ? `/messages/${n.conversation_id}`
+    : n.request_id ? `/requests/${n.request_id}` : '/account/artisan/verification'
