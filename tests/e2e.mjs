@@ -441,6 +441,10 @@ async function community(p, artisan, png, chat) {
 
   await p.goto(base + '/notifications', { waitUntil: 'networkidle' })
   ok(await seen(p.getByRole('link', { name: /تعليق جديد على منشورك/ })), 'comment notification')
+  ok(await seen(p.getByRole('button', { name: 'فعّل الإشعارات' })), 'push toggle')
+  const latest = await p.evaluate(() => fetch('/api/push/latest').then((r) => r.json()))
+  ok(latest.body === 'تعليق جديد على منشورك' && latest.url.startsWith('/community/'), 'push text for owner')
+  ok((await (await fetch(base + '/api/push/latest')).json()).url === '/notifications', 'push text generic for visitor')
   await audit(p, 'notifications')
   console.log(`SHOT:notifications:${(await p.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
   await p.getByRole('link', { name: /تعليق جديد على منشورك/ }).click()
@@ -453,6 +457,10 @@ async function community(p, artisan, png, chat) {
 
   await visitor.page.goto(base + '/community', { waitUntil: 'networkidle' })
   ok(await seen(visitor.page.getByRole('link', { name: '1 تعليق' })), 'community list')
+  await visitor.page.evaluate(() => { window.shared = null; navigator.share = async (d) => { window.shared = d } })
+  await visitor.page.getByRole('button', { name: 'مشاركة' }).first().click()
+  const shared = await visitor.page.evaluate(() => window.shared)
+  ok(shared?.url.includes('/community/') && shared.text.includes('رطوبة'), 'share post')
   await audit(visitor.page, 'community')
   console.log(`SHOT:community:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
   await visitor.context.close()

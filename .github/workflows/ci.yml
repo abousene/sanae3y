@@ -43,6 +43,7 @@ jobs:
           . ./status.env
           echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
+          echo "PUSH_SECRET=$(psql "$DB_URL" -Atc 'select secret from public.push_config')" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test

@@ -5,6 +5,7 @@ import { ActionForm } from '@/components/action-form'
 import { LocationForm } from '@/components/coverage'
 import { PhotoForm } from '@/components/photo-form'
 import { Avatar } from '@/components/avatar'
+import { ShareButton } from '@/components/share-button'
 import { ButtonLink } from '@/components/ui/button'
 import { Alert, Section } from '@/components/ui/display'
 import { Checkbox, Input, Select, Textarea } from '@/components/ui/field'
@@ -85,6 +86,7 @@ export default async function ArtisanSettings() {
         )}
         <div className="flex flex-wrap gap-2">
           <ButtonLink href={`/artisans/${user.id}`}>معاينة الملف</ButtonLink>
+          {me.is_published && <ShareButton path={`/artisans/${user.id}`} text={`${me.full_name} — ${me.profession?.name_ar ?? 'صنايعي'} على صنايعي`} label="شارك ملفك" />}
           <ButtonLink href="/account" variant="outline">رجوع لحسابي</ButtonLink>
         </div>
       </div>

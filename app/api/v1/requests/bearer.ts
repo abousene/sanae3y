@@ -1,3 +1,4 @@
+import { pushLater } from '@/lib/push-later'
 import { apiClient } from '@/lib/supabase/server'
 
 /** عميل API برمز Bearer صالح، أو null. */
@@ -6,7 +7,9 @@ export async function bearer(request: Request) {
   if (!token) return null
   const client = apiClient(token)
   const { data: { user } } = await client.auth.getUser(token)
-  return user ? { client, uid: user.id } : null
+  if (!user) return null
+  if (request.method !== 'GET') pushLater()
+  return { client, uid: user.id }
 }
 
 export const unauthorized = () => Response.json({ error: { message: 'غير مصرح' } }, { status: 401 })

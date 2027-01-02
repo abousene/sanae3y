@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { notificationSettingsAction, readAllAction } from '@/app/actions/chat'
 import { ActionForm } from '@/components/action-form'
+import { PushToggle } from '@/components/push-toggle'
 import { EmptyState, PageHeader, Section } from '@/components/ui/display'
 import { Checkbox } from '@/components/ui/field'
 import { Icon, type IconName } from '@/components/ui/icons'
-import { clockTime, dayLabel, notificationCategories, notificationNames } from '@/lib/chat'
+import { clockTime, dayLabel, noticeHref, notificationCategories, notificationNames } from '@/lib/chat'
 import { webClient } from '@/lib/supabase/server'
-import { listNotifications, type Notice } from '@/services/chat'
+import { pushKeys } from '@/services/push'
+import { listNotifications } from '@/services/chat'
 
 export const metadata: Metadata = { title: 'الإشعارات', robots: { index: false } }
 
@@ -16,14 +19,12 @@ const iconFor = (type: string): IconName =>
   type === 'message' ? 'chat' : type === 'comment' ? 'users' : type.startsWith('review') ? 'star'
     : type.startsWith('verification') || type.startsWith('disput') ? 'shield' : type.includes('quot') || type === 'new_request' ? 'briefcase' : 'bell'
 
-const hrefFor = (n: Notice) =>
-  n.post_id ? `/community/${n.post_id}` : n.conversation_id ? `/messages/${n.conversation_id}`
-    : n.request_id ? `/requests/${n.request_id}` : '/account/artisan/verification'
-
 export default async function Notifications() {
   const supabase = await webClient()
   if (!(await supabase.auth.getUser()).data.user) redirect('/login')
   const { notices, muted } = await listNotifications(supabase)
+  const keys = await pushKeys(supabase)
+  const device = (await cookies()).get('push-device')?.value ?? null
   const unread = notices.filter((n) => !n.read_at).length
   const days = [...new Set(notices.map((n) => dayLabel(n.created_at)))]
 
@@ -32,6 +33,7 @@ export default async function Notifications() {
       <PageHeader title="الإشعارات" lead={unread ? `${unread} غير مقروءة` : 'لا جديد'} />
       <Section>
         <div className="mx-auto max-w-xl space-y-5">
+          {keys && <PushToggle publicKey={keys.publicKey} saved={device} />}
           {unread > 0 && <ActionForm action={readAllAction} submit="تعليم الكل كمقروء" />}
           {notices.length === 0 && <EmptyState title="لا توجد إشعارات">سيظهر هنا كل جديد يخصك.</EmptyState>}
           {days.map((day) => (
@@ -40,7 +42,7 @@ export default async function Notifications() {
               <ul className="divide-y divide-brand-100 overflow-hidden rounded-2xl border border-brand-100 bg-white">
                 {notices.filter((n) => dayLabel(n.created_at) === day).map((n) => (
                   <li key={n.id}>
-                    <Link href={hrefFor(n)} className={`flex items-center gap-3 p-3 hover:bg-brand-100 ${n.read_at ? '' : 'bg-brand-50'}`}>
+                    <Link href={noticeHref(n)} className={`flex items-center gap-3 p-3 hover:bg-brand-100 ${n.read_at ? '' : 'bg-brand-50'}`}>
                       <span className={`flex size-11 shrink-0 items-center justify-center rounded-full ${n.read_at ? 'bg-sand text-muted' : 'bg-brand-700 text-white'}`}>
                         <Icon name={iconFor(n.type)} className="size-5" />
                       </span>
