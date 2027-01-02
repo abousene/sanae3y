@@ -67,6 +67,7 @@ export default async function ArtisanPage({ params }: Props) {
           </ul>
           <div className="mx-auto mt-4 flex max-w-md flex-col gap-3">
             {a.is_published && <ShareButton path={`/artisans/${a.user_id}`} text={`${a.full_name} — ${a.profession?.name_ar ?? 'صنايعي'} على صنايعي`} label="شارك الملف" />}
+            {a.is_published && viewer === a.user_id && <ButtonLink variant="outline" href={`/artisans/${a.user_id}/card`}>كارت QR</ButtonLink>}
             {a.is_published && a.accepts_requests && <ButtonLink variant="accent" href={`/requests/new?artisan=${a.user_id}`}>اطلب خدمة منه</ButtonLink>}
             {!viewer && <ButtonLink variant="outline" href="/login">سجل الدخول لمراسلته</ButtonLink>}
             {viewerRole === 'customer' && a.is_published && (

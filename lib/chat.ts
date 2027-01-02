@@ -2,7 +2,7 @@ import { eventNames } from './requests'
 
 export const notificationNames: Record<string, string> = {
   ...eventNames,
-  comment: 'تعليق جديد على منشورك', message: 'رسالة جديدة', new_request: 'طلب جديد يناسبك', quoted: 'وصلك عرض سعر', quote_updated: 'عدّل صنايعي عرضه',
+  comment: 'تعليق جديد على منشورك', message: 'رسالة جديدة', new_request: 'طلب جديد يناسبك', emergency_request: '🚨 طلب طوارئ قريب منك', quoted: 'وصلك عرض سعر', quote_updated: 'عدّل صنايعي عرضه',
   quote_withdrawn: 'سُحب عرض سعر', quote_accepted: 'قُبل عرضك', quote_rejected: 'لم يُقبل عرضك', dispute_note: 'رد جديد في النزاع', review: 'وصلك تقييم جديد', review_reply: 'رد الصنايعي على تقييمك',
   verification_verified: 'تم توثيق حسابك', verification_rejected: 'رُفض طلب التوثيق', verification_needs_info: 'طلب التوثيق يحتاج استكمالًا',
 }

@@ -44,6 +44,7 @@ export default async function Account() {
         <Menu title="شغلي">
           <MenuLink href="/account/artisan" icon="briefcase" title="تعديل الملف المهني" hint="الصورة والنبذة والخدمات ومعرض الأعمال" />
           <MenuLink href="/account/artisan/verification" icon="shield" title="توثيق الحساب" hint="علامة «موثق» بجانب اسمك" />
+          <MenuLink href={`/artisans/${me.id}/card`} icon="share" title="كارت QR" hint="اطبعه أو ابعته لزبائنك" />
           <MenuLink href="/account/artisan/plan" icon="star" title="باقتي" />
         </Menu>
       )}
