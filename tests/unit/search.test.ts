@@ -6,8 +6,8 @@ import { parseSearch } from '../../lib/search.ts'
 
 const unique = (list: string[]) => new Set(list).size === list.length
 
-test('المهن: 24 بمعرفات وأسماء فريدة', () => {
-  assert.equal(professions.length, 24)
+test('المهن: 25 بمعرفات وأسماء فريدة', () => {
+  assert.equal(professions.length, 25)
   assert.ok(unique(professions.map((p) => p.slug)))
   assert.ok(unique(professions.map((p) => p.name)))
   assert.ok(professions.every((p) => /^[a-z-]+$/.test(p.slug) && p.icon && p.description))

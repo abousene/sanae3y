@@ -2,6 +2,7 @@
 export type Profession = { slug: string; name: string; icon: string; description: string }
 
 const rows: [string, string, string, string][] = [
+  ['finishing', 'التشطيبات والديكور', '🏠', 'تشطيب الشقق والديكورات الداخلية والتجديد'],
   ['electrician', 'كهربائي', '💡', 'أعطال وتأسيس كهرباء ولوحات وإنارة'],
   ['plumber', 'سباك', '🚰', 'تسريبات وتأسيس وتركيب أدوات صحية'],
   ['painter', 'نقاش', '🎨', 'دهانات وتشطيبات الحوائط'],

@@ -65,7 +65,7 @@ export default async function Home() {
         </div>
       </div>
       <Section title="تصنيفات المهن">
-        <ProfessionGrid items={professions.slice(0, 8)} />
+        <ProfessionGrid items={professions.slice(0, 9)} />
         <div className="mt-4"><ButtonLink href="/categories" variant="outline">كل المهن</ButtonLink></div>
       </Section>
       <section className="mx-auto max-w-6xl px-4 py-6">
