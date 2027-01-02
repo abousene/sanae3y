@@ -25,7 +25,7 @@ export function RequestForm({ today, target, professions, governorates, areas, s
 
   return (
     <ActionForm action={createRequestAction} submit={emergency ? '🚨 أرسل طلب الطوارئ' : 'إرسال الطلب'}>
-      {emergency && <input type="hidden" name="emergency" value="1" />}
+      {emergency && <input type="hidden" name="emergency" value="on" />}
       {target && <input type="hidden" name="artisan" value={target.id} />}
       {!emergency && <Input label="عنوان الطلب" name="title" minLength={5} maxLength={100} required />}
       {target && <input type="hidden" name="profession" value={target.profession} />}
