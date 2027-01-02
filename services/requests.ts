@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { randomUUID } from 'node:crypto'
+import { audioKind, MAX_VOICE_BYTES } from '../lib/audio'
+import { findProfession } from '../lib/professions'
 import type { disputeReasons, disputeStatuses } from '../lib/requests'
 import { hasPhone, NO_PHONE } from '../lib/posts'
 import { isCleanJpeg, isUuid, MAX_IMAGE_BYTES } from '../lib/profile'
@@ -16,6 +18,7 @@ const messages: [string, string][] = [
   ['quote_limit', 'وصلت لحد العروض الشهري في باقتك.'],
   ['price_missing', 'حدد سعر كل باقة مفعّلة أولًا.'],
   ['duplicate_payment', 'رقم العملية مسجل من قبل.'],
+  ['emergency_limit', 'أرسلت 3 طلبات طوارئ خلال يوم. أرسل طلبًا عاديًا أو انتظر.'],
   ['limit_reached', 'وصلت للحد الأقصى. أغلق طلبًا مفتوحًا أو احذف صورة أولًا.'],
   ['reason_required', 'اكتب سبب الإلغاء.'],
   ['one_open_dispute', 'يوجد نزاع مفتوح على هذا الطلب.'],
@@ -36,8 +39,13 @@ const messages: [string, string][] = [
 export const fail = (message: string): Result => ({ error: messages.find(([code]) => message.includes(code))?.[1] ?? 'تعذّر تنفيذ العملية.' })
 
 export async function createRequest(client: SupabaseClient, input: Input): Promise<Result & { id?: string }> {
-  const title = str(input.title)
-  const description = str(input.description)
+  const emergency = flag(input.emergency)
+  const voice = input.voice instanceof File && input.voice.size > 0
+  const title = emergency ? `طوارئ — ${findProfession(str(input.profession))?.name ?? 'صنايعي'}` : str(input.title)
+  // مع الرسالة الصوتية أو الطوارئ لا يلزم كتابة وصف طويل
+  const typed = str(input.description)
+  const description = typed.length >= 10 || !(voice || emergency) ? typed
+    : [typed, voice ? 'التفاصيل في الرسالة الصوتية.' : 'محتاج صنايعي بشكل عاجل.'].filter(Boolean).join(' — ')
   if (title.length < 5 || title.length > 100) return { error: 'اكتب عنوانًا من 5 إلى 100 حرف.' }
   if (description.length < 10 || description.length > 2000) return { error: 'اكتب وصفًا من 10 أحرف على الأقل.' }
   if (!str(input.profession) || !str(input.governorate)) return { error: 'اختر المهنة والمحافظة.' }
@@ -48,7 +56,7 @@ export async function createRequest(client: SupabaseClient, input: Input): Promi
     p_profession: str(input.profession), p_governorate: str(input.governorate), p_title: title, p_description: description,
     p_subcategory: num(input.subcategory), p_area: num(input.area), p_address: str(input.address) || null,
     p_date: date(input.preferred_date), p_time: str(input.preferred_time) || 'any', p_budget: num(input.budget),
-    p_urgency: str(input.urgency) || 'normal', p_target: isUuid(target) ? target : null, p_publish: !flag(input.draft),
+    p_urgency: emergency ? 'emergency' : str(input.urgency) || 'normal', p_target: isUuid(target) ? target : null, p_publish: !flag(input.draft),
   })
   if (error) return fail(error.message)
   // فشل العرض العام لا يلغي الطلب؛ يبقى خاصًا ويمكن عرضه من صفحته
@@ -116,6 +124,25 @@ export async function fileComplaint(client: SupabaseClient, target: string, inpu
   return call(client, 'file_complaint', { p_target: target, p_reason: str(input.reason), p_details: details })
 }
 
+export async function addRequestVoice(client: SupabaseClient, uid: string, request: string, file: unknown): Promise<Result> {
+  if (!isUuid(request)) return badId
+  if (!(file instanceof File) || !file.size) return { error: 'سجّل رسالتك أولًا.' }
+  if (file.size > MAX_VOICE_BYTES) return { error: 'التسجيل أطول من المسموح.' }
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const kind = audioKind(bytes)
+  if (!kind) return { error: 'ملف الصوت غير مقبول.' }
+  const path = `${uid}/${request}/${randomUUID()}.${kind.ext}`
+  const storage = client.storage.from('request-voice')
+  const uploaded = await storage.upload(path, bytes, { contentType: kind.type })
+  if (uploaded.error) return { error: 'تعذّر رفع التسجيل.' }
+  const { error } = await client.rpc('set_request_voice', { p_id: request, p_path: path })
+  if (error) {
+    await storage.remove([path])
+    return fail(error.message)
+  }
+  return {}
+}
+
 /** `folder` هو الطلب أو النزاع، والمسار {المستخدم}/{folder}/ملف */
 export async function addPrivatePhoto(client: SupabaseClient, uid: string, folder: string, file: unknown, bucket: string, fn: 'add_request_photo' | 'add_dispute_evidence' | 'send_message' | 'add_verification_document', extra: Record<string, string> = {}): Promise<Result> {
   if (!isUuid(folder)) return badId
@@ -140,6 +167,7 @@ export type ServiceRequest = {
   id: string; number: number; customer_id: string; target_artisan_id: string | null; profession_id: number; subcategory_id: number | null
   governorate_id: number; area_id: number | null; title: string; description: string; preferred_date: string | null
   preferred_time: keyof typeof times; budget: number | null; urgency: keyof typeof urgencies; status: RequestStatus; cancel_reason: string | null; created_at: string
+  voice_path: string | null
   cancelled_by: string | null; cancelled_from: RequestStatus | null
 }
 export type Booking = { artisan_id: string; price: number; scheduled_date: string | null; started_at: string | null; completed_at: string | null }
@@ -189,6 +217,7 @@ export async function getRequest(client: SupabaseClient, id: string) {
   if (media.error || quotes.error || events.error || contact.error || hidden.error) throw new Error('تعذّر تحميل الطلب')
   const paths = media.data.map((m) => m.path as string)
   const signed = paths.length ? await client.storage.from('request-media').createSignedUrls(paths, 3600) : null
+  const heard = r.voice_path ? await client.storage.from('request-voice').createSignedUrl(r.voice_path, 3600) : null
   const quotations = quotes.data as Quotation[]
   const ids = quotations.map((q) => q.artisan_id)
   const [names, artisans] = await Promise.all([
@@ -225,6 +254,7 @@ export async function getRequest(client: SupabaseClient, id: string) {
     place: [governorate.data?.name_ar, area.data?.name_ar].filter(Boolean).join('، '),
     address: (hidden.data?.address ?? null) as string | null,
     photos: signed?.data?.flatMap((s) => (s.signedUrl ? [s.signedUrl] : [])) ?? [],
+    voice: heard?.data?.signedUrl ?? null,
     quotations: quotations.map((q) => ({
       ...q,
       price: Number(q.price),

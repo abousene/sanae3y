@@ -15,6 +15,7 @@ export default async function Add() {
     who === 'artisan'
       ? ['/add/service', 'briefcase', 'خدمة', 'اعرض خدمة تقدمها ليراها العملاء']
       : ['/requests/new', 'briefcase', 'طلب خدمة', 'اطلب صنايعي واستقبل عروض الأسعار'],
+    ...(who === 'artisan' ? [] : [['/emergency', 'bell', 'طوارئ دلوقتي', 'عطل عاجل؟ نبّه صنايعية محافظتك فورًا'] as [string, IconName, string, string]]),
     ['/add/post', 'users', 'منشور أو سؤال', 'اسأل أو شارك في المجتمع'],
   ]
   return (

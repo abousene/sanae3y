@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, visibilityAction, withdrawAction } from '@/app/actions/requests'
+import { acceptAction, cancelAction, publishAction, quoteAction, rejectAction, visibilityAction, voiceAction, withdrawAction } from '@/app/actions/requests'
 import { startChatAction } from '@/app/actions/chat'
 import { ReviewForm } from '@/components/reviews'
 import { myReview } from '@/services/reviews'
 import { Execution } from '@/components/execution'
 import { ActionForm } from '@/components/action-form'
+import { VoiceRecorder } from '@/components/voice-recorder'
 import { PhotoForm } from '@/components/photo-form'
 import { Alert, Badge, EmptyState, PageHeader, Section } from '@/components/ui/display'
 import { Input, Textarea } from '@/components/ui/field'
@@ -35,7 +36,7 @@ function QuoteDetails({ q }: { q: Quote }) {
   )
 }
 
-export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ voice?: string }> }) {
   const supabase = await webClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -43,6 +44,9 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   if (!r) notFound()
   const owner = r.customer_id === user.id
   const open = r.status === 'published' || r.status === 'offers'
+  const voiceFailed = (await searchParams).voice === 'failed' && !r.voice
+  const alerted = owner && open && r.urgency === 'emergency' && !r.target_artisan_id
+    ? ((await supabase.rpc('alerted_count', { p_id: r.id })).data as number | null) : null
   const shown = owner && !r.target_artisan_id
     ? (await supabase.from('service_requests').select('is_public, public_blocked').eq('id', r.id).single()).data : null
   const mine = owner ? undefined : r.quotations.find((q) => q.artisan_id === user.id)
@@ -50,6 +54,13 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <PageHeader title={r.title} lead={`طلب رقم ${r.number} — ${statusNames[r.status]}`} />
+      {alerted !== null && (
+        <Section>
+          <Alert tone={alerted ? 'success' : 'warning'}>
+            {alerted ? `وصل تنبيه الطوارئ إلى ${alerted} من الصنايعية. انتظر عروضهم هنا.` : 'لا يوجد صنايعي متاح لهذه المهنة في محافظتك حاليًا.'}
+          </Alert>
+        </Section>
+      )}
       <Section title="تفاصيل الطلب">
         <p className="mb-2 flex flex-wrap gap-2">
           <Badge>{r.profession}</Badge>
@@ -58,6 +69,16 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           {r.target_artisan_id && <Badge>طلب موجه لصنايعي محدد</Badge>}
         </p>
         <p className="max-w-2xl whitespace-pre-line">{r.description}</p>
+        {r.voice && <audio controls preload="none" src={r.voice} className="mt-3 w-full max-w-md" aria-label="رسالة صوتية من العميل" />}
+        {voiceFailed && <div className="mt-3 max-w-md"><Alert tone="warning">أُرسل الطلب، لكن التسجيل لم يُرفع. أعد تسجيله هنا.</Alert></div>}
+        {owner && !r.voice && (open || r.status === 'draft') && (
+          <div className="mt-4">
+            <ActionForm action={voiceAction} submit="إرسال التسجيل">
+              <input type="hidden" name="request" value={r.id} />
+              <VoiceRecorder label="أضف رسالة صوتية" />
+            </ActionForm>
+          </div>
+        )}
         <p className="mt-2">المكان: {r.place}</p>
         {r.address && <p>العنوان: {r.address}</p>}
         <p>الموعد: {r.preferred_date ? <bdi dir="ltr">{r.preferred_date}</bdi> : 'غير محدد'} — {times[r.preferred_time]}</p>

@@ -9,6 +9,7 @@ const csp = [
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: https://*.supabase.co ${supabase}`.trim(),
+  `media-src 'self' blob: https://*.supabase.co ${supabase}`.trim(),
   "font-src 'self'",
   `connect-src 'self'${dev ? ' ws:' : ''}`,
   "worker-src 'self'",
@@ -26,7 +27,7 @@ const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=(self)' },
 ]
 
 const config: NextConfig = {

@@ -24,7 +24,7 @@ const ok = (cond, msg) => {
 }
 
 const pages = ['/', '/search', '/categories', '/categories/plumber', '/community', '/services', '/how-it-works', '/about', '/contact', '/faq', '/terms', '/privacy', '/login', '/register', '/forgot-password', '/design-system', '/offline']
-const browser = await chromium.launch()
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
 
 const seen = (locator) => locator.waitFor({ timeout: 10000 }).then(() => true, () => false)
 
@@ -379,6 +379,33 @@ async function requests(artisan) {
   ok((await fetch(base + '/api/v1/conversations')).status === 401, 'api chat needs auth')
   ok((await (await fetch(base + '/api/v1/favorites', { headers })).json()).data?.length === 1, 'api favorites')
   ok((await (await fetch(`${base}/api/v1/artisans/${artisanUrl.split('/').pop()}/reviews`)).json()).data?.[0]?.stars === 4, 'api reviews')
+
+  // الطوارئ برسالة صوتية حقيقية من ميكروفون المتصفح التجريبي
+  await p.context().grantPermissions(['microphone'])
+  await p.goto(base, { waitUntil: 'networkidle' })
+  await p.getByRole('link', { name: '🚨 طوارئ دلوقتي' }).click()
+  await p.waitForURL('**/emergency')
+  await p.locator('select[name=profession]').selectOption('plumber')
+  await p.locator('select[name=governorate]').selectOption('giza')
+  await p.getByRole('button', { name: /ابدأ التسجيل/ }).click()
+  await p.getByRole('button', { name: /إيقاف التسجيل/ }).waitFor()
+  await p.waitForTimeout(2000)
+  await p.getByRole('button', { name: /إيقاف التسجيل/ }).click()
+  ok(await seen(p.getByLabel('تسجيلك')), 'recorded')
+  await audit(p, 'emergency')
+  console.log(`SHOT:emergency:${(await p.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+  await p.getByRole('button', { name: '🚨 أرسل طلب الطوارئ' }).click()
+  await p.waitForURL(/\/requests\/[0-9a-f-]{36}/)
+  ok(!p.url().includes('voice=failed'), 'voice uploaded')
+  ok(await seen(p.getByText('وصل تنبيه الطوارئ إلى 1')), 'emergency alerted')
+  const voice = await p.getByLabel('رسالة صوتية من العميل').getAttribute('src')
+  ok(voice.includes('token='), 'voice url is signed')
+  ok((await fetch(voice)).status === 200, 'voice readable')
+  ok((await fetch(voice.replace(/\/sign\//, '/public/').split('?')[0])).status !== 200, 'voice not public')
+  await artisan.goto(base + '/notifications', { waitUntil: 'networkidle' })
+  await artisan.getByRole('link', { name: /طلب طوارئ قريب منك/ }).first().click()
+  await artisan.waitForURL('**/requests/*')
+  ok(await seen(artisan.getByLabel('رسالة صوتية من العميل')), 'artisan hears voice')
   await c.context.close()
 }
 
@@ -515,6 +542,12 @@ async function professional(page) {
   ok(stored.status === 200 && stored.headers.get('content-type') === 'image/jpeg', 'stored as jpeg')
   await audit(visitor.page, 'public profile')
   console.log(`SHOT:profile:${(await visitor.page.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
+  await visitor.page.goto(publicUrl + '/card', { waitUntil: 'networkidle' })
+  const card = visitor.page.getByRole('img', { name: /برمز QR/ })
+  ok(await seen(card), 'qr card drawn')
+  ok((await card.getAttribute('src')).startsWith('data:image/png'), 'qr card is png')
+  await audit(visitor.page, 'qr card')
+  console.log(`SHOT:card:${(await visitor.page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')}`)
 
   // الصفحة الرئيسية: بيانات حقيقية، ولا أقسام فارغة، ولا دعوة تسجيل لمن سجّل
   await visitor.page.goto(base)

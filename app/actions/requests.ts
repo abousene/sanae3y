@@ -26,7 +26,13 @@ export async function createRequestAction(_: State, data: FormData): Promise<Sta
   const { client } = await session()
   const result = await requests.createRequest(client, Object.fromEntries(data))
   if (!result.id) return { error: result.error }
-  redirect(`/requests/${result.id}`)
+  const voice = data.get('voice')
+  let failed = false
+  if (voice instanceof File && voice.size) {
+    const { data: { user } } = await client.auth.getUser()
+    failed = Boolean((await requests.addRequestVoice(client, user!.id, result.id, voice)).error)
+  }
+  redirect(`/requests/${result.id}${failed ? '?voice=failed' : ''}`)
 }
 
 export async function visibilityAction(_: State, data: FormData): Promise<State> {
@@ -68,6 +74,11 @@ export async function rejectAction(_: State, data: FormData): Promise<State> {
 export async function requestPhotoAction(_: State, data: FormData): Promise<State> {
   const { client, uid } = await session()
   return done(await requests.addRequestPhoto(client, uid, text(data, 'request'), data.get('photo')), 'تم رفع الصورة.')
+}
+
+export async function voiceAction(_: State, data: FormData): Promise<State> {
+  const { client, uid } = await session()
+  return done(await requests.addRequestVoice(client, uid, text(data, 'request'), data.get('voice')), 'أُضيفت الرسالة الصوتية.')
 }
 
 export async function stepAction(_: State, data: FormData): Promise<State> {

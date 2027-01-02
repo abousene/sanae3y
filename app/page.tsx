@@ -62,6 +62,9 @@ export default async function Home() {
           <h1 className="text-3xl font-extrabold leading-snug md:text-4xl">محتاج صنايعي؟ ابحث في منطقتك</h1>
           <p className="mt-2 mb-6 text-brand-100">ابحث حسب المهنة والمحافظة، أو انشر طلبك واستقبل عروض الأسعار.</p>
           <SearchForm />
+          <Link href="/emergency" className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-white bg-danger px-4 font-extrabold text-white">
+            🚨 طوارئ دلوقتي
+          </Link>
         </div>
       </div>
       <Section title="تصنيفات المهن">
