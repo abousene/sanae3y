@@ -395,7 +395,10 @@ async function requests(artisan) {
   await audit(p, 'emergency')
   console.log(`SHOT:emergency:${(await p.screenshot({ type: 'jpeg', quality: 45, fullPage: true })).toString('base64')}`)
   await p.getByRole('button', { name: '🚨 أرسل طلب الطوارئ' }).click()
-  await p.waitForURL(/\/requests\/[0-9a-f-]{36}/)
+  await p.waitForURL(/\/requests\/[0-9a-f-]{36}/).catch(async (e) => {
+    console.log('DEBUG emergency', p.url(), (await p.locator('main').innerText()).slice(0, 1500), await p.evaluate(() => [...document.querySelectorAll(':invalid')].map((x) => `${x.tagName} ${x.name}`).join()))
+    throw e
+  })
   ok(!p.url().includes('voice=failed'), 'voice uploaded')
   ok(await seen(p.getByText('وصل تنبيه الطوارئ إلى 1')), 'emergency alerted')
   const voice = await p.getByLabel('رسالة صوتية من العميل').getAttribute('src')
